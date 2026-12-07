@@ -12,7 +12,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 
 interface Conexao { id: string; canal: string; apelido: string; numero?: string | null; ativo: boolean; status: string; instance?: string | null; origem?: string; oficial?: boolean; nxType?: string; wabaId?: string; temTokenWaba?: boolean }
 
-// Opções para criar um novo canal. A Recorrai envia só por API oficial: WhatsApp
+// Opções para criar um novo canal. O NX Cobranças envia só por API oficial: WhatsApp
 // não oficial (Evolution/uazapi) foi removido — sem QR code, sem texto livre no WhatsApp.
 const TIPOS = [
   { canal: 'WHATSAPP_CLOUD', label: 'WhatsApp API oficial', desc: 'Meta Cloud API — você informa as credenciais.', qr: false, icon: MessageCircle },
@@ -70,9 +70,9 @@ export default function CanaisPage() {
   function avisoExclusao(c: Conexao): React.ReactNode {
     const nome = <b className="text-ink">{c.apelido}</b>;
     if (c.canal === 'NX_SYSTEMS' && c.origem !== 'nx')
-      return <>Remover a integração NX {nome}? Isso desliga a sincronização de canais (a URL e o token serão apagados da Recorrai). Os canais já importados continuam, mas não dá para sincronizar de novo sem reconfigurar.</>;
+      return <>Remover a integração NX {nome}? Isso desliga a sincronização de canais (a URL e o token serão apagados do NX Cobranças). Os canais já importados continuam, mas não dá para sincronizar de novo sem reconfigurar.</>;
     if (c.origem === 'nx')
-      return <>Remover {nome} da Recorrai? No NX ele permanece — você pode trazer de volta clicando em &quot;Sincronizar canais&quot;.</>;
+      return <>Remover {nome} do NX Cobranças? No NX ele permanece — você pode trazer de volta clicando em &quot;Sincronizar canais&quot;.</>;
     return <>Remover a conexão {nome}?</>;
   }
 
@@ -162,7 +162,7 @@ function CanalCard({ c, onExcluir, onQr, onToken }: { c: Conexao; onExcluir: (c:
     <div className="rounded-lg border border-line bg-surface p-4">
       <div className="mb-2 flex items-start justify-between">
         <div className="flex min-w-0 items-center gap-2"><TIcon size={18} className="shrink-0 text-muted" /><span className="truncate font-medium text-ink">{c.apelido}</span></div>
-        <button onClick={() => onExcluir(c)} title={c.origem === 'nx' ? 'Remover da Recorrai (mantém no NX)' : 'Remover'} className="shrink-0 rounded p-1 text-muted hover:bg-danger-tint hover:text-danger"><Trash2 size={14} /></button>
+        <button onClick={() => onExcluir(c)} title={c.origem === 'nx' ? 'Remover do NX Cobranças (mantém no NX)' : 'Remover'} className="shrink-0 rounded p-1 text-muted hover:bg-danger-tint hover:text-danger"><Trash2 size={14} /></button>
       </div>
       <NumeroConta c={c} />
       <div className="mb-3 flex flex-wrap items-center gap-1.5 text-xs text-muted">

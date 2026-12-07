@@ -47,7 +47,7 @@ export default function AjudaPage() {
 
   return (
     <div>
-      <PageTitle title="Central de Ajuda" subtitle="Manual oficial, regras de negócio e passo a passo do Recorrai" />
+      <PageTitle title="Central de Ajuda" subtitle="Manual oficial, regras de negócio e passo a passo do NX Cobranças" />
 
       <div className="mb-5 rounded-lg border border-primary/20 bg-primary-tint p-4">
         <div className="flex flex-wrap items-center gap-3">
@@ -90,7 +90,7 @@ export default function AjudaPage() {
             {topicos.length === 0 && <div className="rounded-lg border border-dashed border-line bg-surface p-10 text-center text-sm text-muted">Nenhum guia corresponde à busca.</div>}
           </div>
 
-          {tutoriais.length > 0 && <section className="mt-10"><h2 className="mb-1 text-lg font-semibold text-ink">Vídeos e conteúdos complementares</h2><p className="mb-4 text-sm text-muted">Materiais adicionais publicados pela equipe do Recorrai.</p><div className="grid grid-cols-1 gap-4 md:grid-cols-2">{tutoriais.map((t) => <div key={t.id} className="rounded-lg border border-line bg-surface p-4"><div className="mb-2 flex items-center gap-2 font-medium text-ink">{t.tipo === 'VIDEO' ? <PlayCircle size={16} className="text-primary" /> : <FileText size={16} className="text-primary" />}{t.titulo}</div>{t.tipo === 'VIDEO' && t.videoUrl && <div className="mb-2 aspect-video overflow-hidden rounded"><iframe src={toEmbed(t.videoUrl)} className="h-full w-full" allowFullScreen title={t.titulo} /></div>}{t.conteudo && <p className="whitespace-pre-wrap text-sm text-muted">{t.conteudo}</p>}</div>)}</div></section>}
+          {tutoriais.length > 0 && <section className="mt-10"><h2 className="mb-1 text-lg font-semibold text-ink">Vídeos e conteúdos complementares</h2><p className="mb-4 text-sm text-muted">Materiais adicionais publicados pela equipe do NX Cobranças.</p><div className="grid grid-cols-1 gap-4 md:grid-cols-2">{tutoriais.map((t) => <div key={t.id} className="rounded-lg border border-line bg-surface p-4"><div className="mb-2 flex items-center gap-2 font-medium text-ink">{t.tipo === 'VIDEO' ? <PlayCircle size={16} className="text-primary" /> : <FileText size={16} className="text-primary" />}{t.titulo}</div>{t.tipo === 'VIDEO' && t.videoUrl && <div className="mb-2 aspect-video overflow-hidden rounded"><iframe src={toEmbed(t.videoUrl)} className="h-full w-full" allowFullScreen title={t.titulo} /></div>}{t.conteudo && <p className="whitespace-pre-wrap text-sm text-muted">{t.conteudo}</p>}</div>)}</div></section>}
         </div>
       </div>
     </div>

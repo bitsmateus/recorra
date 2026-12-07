@@ -107,7 +107,7 @@ const MAP_OPCOES = [
   { v: '{{vencimento}}', l: 'Vencimento' },
   { v: '{{pix}}', l: 'Pix copia e cola' },
   { v: '{{link}}', l: 'Link de pagamento' },
-  { v: '{{pagina}}', l: 'Página de pagamento (Recorrai) — p/ botão' },
+  { v: '{{pagina}}', l: 'Página de pagamento (NX Cobranças) — p/ botão' },
   { v: '{{documento}}', l: 'CPF/CNPJ' },
   { v: '__FIXO__', l: 'Texto fixo' },
 ];
@@ -455,7 +455,7 @@ function BlocoTemplate({ templates, valor, onChange, params, setParam, botoes, s
           {botoesDin.some((b) => b.tipo === 'COPY_CODE') && (
             <p className="text-[11px] text-muted">
               O botão &quot;Copiar código da oferta&quot; é o cupom da Meta: só cabe um código curto, não o Pix copia-e-cola.
-              Para o Pix, use o botão de link com <b>Página de pagamento (Recorrai)</b> — ela mostra o QR Code e o botão de copiar.
+              Para o Pix, use o botão de link com <b>Página de pagamento (NX Cobranças)</b> — ela mostra o QR Code e o botão de copiar.
             </p>
           )}
         </div>

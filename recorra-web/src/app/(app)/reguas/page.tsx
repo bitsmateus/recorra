@@ -22,7 +22,7 @@ interface Step {
   templateB?: string;
   abTest?: boolean;
   templateName?: string; // nome do template aprovado (canal oficial)
-  templateParams?: string[]; // variáveis Recorrai que preenchem {{1}}, {{2}}...
+  templateParams?: string[]; // variáveis NX Cobranças que preenchem {{1}}, {{2}}...
   templateBotoes?: BotaoMapeado[]; // mapeamento dos botões dinâmicos (link/pix)
   webhookUrl?: string; // canal WEBHOOK: endpoint que recebe o JSON de `template`
   ativo?: boolean; // passo desligado não dispara (a régua segue com os demais)
@@ -75,16 +75,16 @@ const ehWhatsApp = (canal?: string) => !!canal && CANAIS_WHATSAPP.includes(canal
 
 const faixaLabel: Record<string, string> = { '': 'Todas as faixas', BOM: 'Bom pagador', ATENCAO: 'Atenção', RISCO: 'Risco' };
 
-// Variáveis da Recorrai que podem preencher as posições {{1}}, {{2}}... de um template aprovado.
+// Variáveis do NX Cobranças que podem preencher as posições {{1}}, {{2}}... de um template aprovado.
 const RECORRA_VARS: { token: string; label: string }[] = [
   { token: '{{nome}}', label: 'Nome do cliente' },
   { token: '{{valor}}', label: 'Valor da fatura' },
   { token: '{{vencimento}}', label: 'Data de vencimento' },
   { token: '{{pix}}', label: 'Pix copia e cola' },
   { token: '{{link}}', label: 'Link de pagamento (URL do ERP)' },
-  // Sufixo assinado da página de pagamento da Recorrai. É o que preenche o botão
+  // Sufixo assinado da página de pagamento do NX Cobranças. É o que preenche o botão
   // de URL de um template: a base fica fixa na Meta e só o final muda por cliente.
-  { token: '{{pagina}}', label: 'Página de pagamento (Recorrai) — p/ botão' },
+  { token: '{{pagina}}', label: 'Página de pagamento (NX Cobranças) — p/ botão' },
   { token: '{{contrato}}', label: 'Contrato' },
 ];
 
@@ -97,7 +97,7 @@ function maxVarPos(corpo: string): number {
   return n;
 }
 
-/** Troca cada {{k}} do corpo pela variável Recorrai mapeada (mantém {{k}} se ainda não mapeada). */
+/** Troca cada {{k}} do corpo pela variável NX Cobranças mapeada (mantém {{k}} se ainda não mapeada). */
 function aplicarMapa(corpo: string, mapa: string[]): string {
   return corpo.replace(/\{\{\s*(\d+)\s*\}\}/g, (_m, n) => mapa[Number(n) - 1] || `{{${n}}}`);
 }
@@ -128,7 +128,7 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
 
 function faseInfo(offset: number): { key: string; header: string; cor: string } {
   if (offset < 0) return { key: 'antes', header: 'Antes do vencimento', cor: '#7C3AED' };
-  if (offset === 0) return { key: 'dia', header: 'No dia do vencimento', cor: '#14857C' };
+  if (offset === 0) return { key: 'dia', header: 'No dia do vencimento', cor: '#2C6BC8' };
   return { key: 'depois', header: 'Depois do vencimento', cor: '#F0A93B' };
 }
 
@@ -158,7 +158,7 @@ function montarColunas(steps: Step[]): TLCol[] {
 
 const LEGENDA: { label: string; cor: string }[] = [
   { label: 'Antes do vencimento', cor: '#7C3AED' },
-  { label: 'No dia', cor: '#14857C' },
+  { label: 'No dia', cor: '#2C6BC8' },
   { label: 'Depois', cor: '#F0A93B' },
   { label: 'Extrajudicial', cor: COR_EXTRAJUDICIAL },
 ];
@@ -831,7 +831,7 @@ function FlowEditor({
       </p>
       <p className="mt-1 text-xs text-muted">
         No texto livre, <code className="text-primary">https://appapi.recorrai.com.br/pay/{'{{pagina}}'}</code> manda a página
-        de pagamento da Recorrai (Pix + boleto) — link curto e estável, no lugar da URL longa do ERP.
+        de pagamento do NX Cobranças (Pix + boleto) — link curto e estável, no lugar da URL longa do ERP.
       </p>
     </div>
   );
@@ -1176,7 +1176,7 @@ function StepCard({
             <textarea value={step.template} onChange={(e) => onChange({ template: e.target.value })} rows={8} spellCheck={false} className="w-full rounded border border-line p-3 font-mono text-xs outline-none focus:border-primary" />
           </label>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <input value={testeInv} onChange={(e) => setTesteInv(e.target.value)} placeholder="ID da cobrança no Recorra (opcional)" className="min-w-[220px] flex-1 rounded border border-line px-3 py-1.5 text-xs outline-none focus:border-primary" />
+            <input value={testeInv} onChange={(e) => setTesteInv(e.target.value)} placeholder="ID da cobrança no NX Cobranças (opcional)" className="min-w-[220px] flex-1 rounded border border-line px-3 py-1.5 text-xs outline-none focus:border-primary" />
             <button type="button" onClick={testarWebhook} disabled={testando || !step.webhookUrl?.trim()} className="rounded border border-primary/40 bg-surface px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary hover:text-white disabled:opacity-50">
               {testando ? 'Enviando...' : 'Enviar teste'}
             </button>
@@ -1222,7 +1222,7 @@ function StepCard({
           </select>
           {templates.length === 0 && <p className="mt-1 text-xs text-muted">Nenhum template ainda. Sincronize em <Link href="/templates" className="text-primary underline">Templates WhatsApp</Link>.</p>}
 
-          {/* Mapeamento: variável posicional do template -> variável da Recorrai */}
+          {/* Mapeamento: variável posicional do template -> variável do NX Cobranças */}
           {temTemplate && (
             <div className="mt-3 rounded-lg border border-line bg-surface p-3">
               <div className="mb-2 flex items-center justify-between">
@@ -1233,7 +1233,7 @@ function StepCard({
                 <p className="text-xs text-muted">Este template não tem variáveis.</p>
               ) : (
                 <>
-                  <p className="mb-2 text-xs text-muted">Escolha qual dado da Recorrai entra em cada variável do template:</p>
+                  <p className="mb-2 text-xs text-muted">Escolha qual dado do NX Cobranças entra em cada variável do template:</p>
                   <div className="space-y-2">
                     {Array.from({ length: nVars }).map((_, i) => (
                       <div key={i} className="flex items-center gap-2">
@@ -1271,7 +1271,7 @@ function StepCard({
                       );
                     })}
                   </div>
-                  <p className="mt-1.5 text-[11px] text-muted">Botão de link → <b>Página de pagamento (Recorrai)</b>, que já mostra o QR Code, o Pix copia-e-cola e o boleto.</p>
+                  <p className="mt-1.5 text-[11px] text-muted">Botão de link → <b>Página de pagamento (NX Cobranças)</b>, que já mostra o QR Code, o Pix copia-e-cola e o boleto.</p>
                   {botoesDin.some((b) => b.tipo === 'COPY_CODE') && (
                     <p className="mt-1 text-[11px] text-muted">O botão &quot;Copiar código da oferta&quot; é o cupom da Meta: só cabe um código curto, não o Pix copia-e-cola. O ideal é um template sem ele.</p>
                   )}
@@ -1653,7 +1653,7 @@ function AjudaDistribuicao() {
             <div className="mb-2 text-sm font-semibold">Como os clientes são divididos entre as operadoras</div>
             <p className="mb-2 text-muted">Cada carteira é uma faixa de atraso (ex.: Cobrança 1 a partir de D+5, Cobrança 2 a partir de D+30). O cliente entra na carteira pela fatura vencida <b className="text-ink">mais antiga</b>. Quem cobra é o <b className="text-ink">responsável</b> do cliente — é dele o crédito no relatório de recuperação.</p>
             <ul className="mb-2 space-y-1.5">
-              <li><b>Manual</b> — o Recorrai não mexe. O responsável é escolhido à mão, na linha do tempo do cliente (clique no card da Esteira) ou no cadastro. Bom para equipes pequenas ou quando cada cliente já tem dono fixo.</li>
+              <li><b>Manual</b> — o NX Cobranças não mexe. O responsável é escolhido à mão, na linha do tempo do cliente (clique no card da Esteira) ou no cadastro. Bom para equipes pequenas ou quando cada cliente já tem dono fixo.</li>
               <li><b>Automática balanceada</b> — cada cliente vencido sem dono vai para a operadora da carteira que está com <b>menos</b> clientes naquele momento (equilibra a carga).</li>
               <li><b>Automática sequencial</b> — rodízio: um para cada operadora, na ordem, continuando de onde parou no dia anterior.</li>
               <li><b>Automática em blocos</b> — o que a planilha da equipe faz: a lista do dia, do mais atrasado ao menos atrasado, é cortada em fatias. Com 2 operadoras, uma fica com a <b>metade de cima</b> e a outra com a <b>metade de baixo</b>; com 3 ou mais, um bloco para cada, em ordem. O <b>topo reveza a cada dia</b>, para ninguém ficar sempre com os casos mais difíceis.</li>

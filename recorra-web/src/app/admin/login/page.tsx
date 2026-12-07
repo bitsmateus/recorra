@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { adminApi, setAdminToken } from '@/lib/adminApi';
-import { LogoMark } from '@/components/Logo';
+import { Logo } from '@/components/Logo';
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -35,8 +35,8 @@ export default function AdminLoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-ink px-4">
       <div className="w-full max-w-sm rounded-lg bg-surface p-8 shadow-lg">
         <div className="mb-6 flex flex-col items-center gap-2">
-          <LogoMark size={40} />
-          <span className="text-sm font-medium text-muted">Plataforma · Superadmin</span>
+          <Logo size={34} />
+          <span className="text-sm font-medium text-muted">Superadmin</span>
         </div>
         <form onSubmit={submit} className="space-y-4">
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="E-mail" className="w-full rounded border border-line px-3 py-2 text-sm outline-none focus:border-primary" />

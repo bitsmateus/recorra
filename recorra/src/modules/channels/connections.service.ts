@@ -366,8 +366,8 @@ export class ConnectionsService {
     const canal = new EmailChannel(c as ChannelCredentials);
     const r = await canal.send({
       to: para,
-      text: 'Este é um e-mail de teste do Recorrai. Se você recebeu, o canal está configurado corretamente.',
-      templateName: 'Teste de configuração — Recorrai',
+      text: 'Este é um e-mail de teste do NX Cobranças. Se você recebeu, o canal está configurado corretamente.',
+      templateName: 'Teste de configuração — NX Cobranças',
     });
     return r.status === 'ENVIADO'
       ? { ok: true, mensagem: `E-mail de teste enviado para ${para}. Confira a caixa de entrada (e o spam).` }

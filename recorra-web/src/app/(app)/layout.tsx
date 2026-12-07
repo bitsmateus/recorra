@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, Users, Plug, LogOut, CreditCard, GitBranch, UserCog, Send, BarChart3, Gauge, HelpCircle, ChevronDown, Megaphone, Wallet, SlidersHorizontal, Radio, Menu, X, Mail, MessageSquare, PanelLeftClose, PanelLeftOpen, Eraser, Moon, Sun, Columns3, KeyRound, CircleUserRound, Pin, PinOff } from 'lucide-react';
+import { LayoutDashboard, Users, Plug, LogOut, CreditCard, GitBranch, UserCog, Send, BarChart3, Gauge, HelpCircle, Megaphone, Radio, Mail, MessageSquare, Eraser, Moon, Sun, Columns3, KeyRound, CircleUserRound, Pin, PinOff, Settings, LayoutGrid } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { api, getToken, logout } from '@/lib/api';
@@ -18,7 +18,7 @@ const grupos: Grupo[] = [
   { label: 'Início', icon: LayoutDashboard, items: [
     { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, tela: 'dashboard' },
   ] },
-  { label: 'Cobrança', icon: Wallet, items: [
+  { label: 'Cobrança', icon: CreditCard, items: [
     { href: '/clientes', label: 'Clientes', icon: Users, tela: 'clientes' },
     { href: '/cobrancas', label: 'Cobranças', icon: CreditCard, tela: 'cobrancas' },
   ] },
@@ -31,7 +31,7 @@ const grupos: Grupo[] = [
   { label: 'Análises', icon: BarChart3, items: [
     { href: '/relatorios', label: 'Relatórios', icon: BarChart3, tela: 'relatorios' },
   ] },
-  { label: 'Configurações', icon: SlidersHorizontal, items: [
+  { label: 'Configurações', icon: Settings, items: [
     { href: '/integracoes', label: 'Integrações', icon: Plug, tela: 'integracoes' },
     { href: '/canais', label: 'Canais', icon: Radio, tela: 'canais' },
     { href: '/templates', label: 'Templates WhatsApp', icon: MessageSquare, tela: 'templates' },
@@ -45,17 +45,26 @@ const grupos: Grupo[] = [
   ] },
 ];
 
+/** Telas do dia a dia: ficam na cápsula central do topo. Configurações e Ajuda vão no dock. */
+const NAV_PRINCIPAL = ['Início', 'Cobrança', 'Comunicação', 'Análises'];
+
+type Popover = 'todas' | 'config' | 'conta' | null;
+type Me = { telas: string[]; nome?: string; email?: string; tenant?: { nome?: string } };
+
+function iniciais(nome?: string) {
+  if (!nome) return '•';
+  const p = nome.trim().split(/\s+/);
+  return ((p[0]?.[0] ?? '') + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase();
+}
+
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [ready, setReady] = useState(false);
-  // Grupos começam fechados; abrimos automaticamente apenas o da rota atual.
-  const [abertos, setAbertos] = useState<Record<string, boolean>>({});
-  const [menuAberto, setMenuAberto] = useState(false);
-  const [menuMinimizado, setMenuMinimizado] = useState(false);
-  const [escuro, setEscuro] = useState(false);
-  const [telas, setTelas] = useState<string[] | null>(null);
-  // Itens fixados no topo do menu (preferência deste navegador).
+  const [escuro, setEscuro] = useState(true);
+  const [me, setMe] = useState<Me | null>(null);
+  const [aberto, setAberto] = useState<Popover>(null);
+  // Itens fixados no dock (preferência deste navegador).
   const [fixados, setFixados] = useState<string[]>([]);
   useEffect(() => {
     try { const v = JSON.parse(localStorage.getItem('recorra_menu_fixados') ?? '[]'); if (Array.isArray(v)) setFixados(v.filter((x) => typeof x === 'string')); } catch { /* sem preferências */ }
@@ -71,9 +80,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!getToken()) router.replace('/login');
     else {
-      setMenuMinimizado(localStorage.getItem('recorra_sidebar_escondida') === '1');
-      // O tema já foi aplicado pelo script inline do layout raiz; aqui só espelhamos
-      // o estado atual para o ícone/rótulo do botão ficarem certos.
+      // O tema já foi aplicado pelo script inline do layout raiz; aqui só espelhamos.
       setEscuro(document.documentElement.classList.contains('dark'));
       setReady(true);
     }
@@ -82,8 +89,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   // Telas liberadas para quem está logado (lidas do servidor: mudar em Equipe vale no próximo carregamento).
   useEffect(() => {
     if (!ready) return;
-    api<{ telas: string[] }>('/usuarios/me').then((m) => setTelas(m.telas)).catch(() => setTelas([]));
+    api<Me>('/usuarios/me').then(setMe).catch(() => setMe({ telas: [] }));
   }, [ready]);
+  const telas = me?.telas ?? null;
 
   // Tela não liberada digitada direto na barra: leva para a primeira liberada.
   useEffect(() => {
@@ -96,36 +104,41 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     }
   }, [telas, pathname, router]);
 
-  // Fecha o menu mobile ao navegar e abre o grupo da rota ativa.
+  // Fecha menus ao navegar.
+  useEffect(() => { setAberto(null); }, [pathname]);
+  // Esc fecha menus.
   useEffect(() => {
-    setMenuAberto(false);
-    const ativo = grupos.find((g) => g.items.some((it) => pathname.startsWith(it.href)));
-    if (ativo) setAbertos((s) => ({ ...s, [ativo.label]: true }));
-  }, [pathname]);
+    const fn = (e: KeyboardEvent) => { if (e.key === 'Escape') setAberto(null); };
+    window.addEventListener('keydown', fn);
+    return () => window.removeEventListener('keydown', fn);
+  }, []);
 
-  // Trava o scroll do body quando o drawer mobile está aberto.
-  useEffect(() => {
-    document.body.style.overflow = menuAberto ? 'hidden' : '';
-    return () => { document.body.style.overflow = ''; };
-  }, [menuAberto]);
+  const visivel = (it: Item) => !it.tela || (telas !== null && telas.includes(it.tela));
+  const principais = grupos.filter((g) => NAV_PRINCIPAL.includes(g.label)).flatMap((g) => g.items).filter(visivel);
+  const configItens = (grupos.find((g) => g.label === 'Configurações')?.items ?? []).filter(visivel);
+  const todosItens = grupos.flatMap((g) => g.items).filter(visivel);
+  const itensFixados = fixados.map((h) => todosItens.find((it) => it.href === h)).filter(Boolean) as Item[];
+
+  // Cápsula deslizante sob o item ativo da navegação principal.
+  const navRef = useRef<HTMLDivElement>(null);
+  const [indicador, setIndicador] = useState<{ left: number; width: number } | null>(null);
+  const ativoPrincipal = principais.find((it) => pathname.startsWith(it.href))?.href;
+  useLayoutEffect(() => {
+    const medir = () => {
+      const el = navRef.current?.querySelector<HTMLElement>('[data-ativo="1"]');
+      setIndicador(el ? { left: el.offsetLeft, width: el.offsetWidth } : null);
+      el?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    };
+    medir();
+    window.addEventListener('resize', medir);
+    return () => window.removeEventListener('resize', medir);
+  }, [ativoPrincipal, principais.length, ready]);
 
   if (!ready) return null;
 
   async function sair() {
     await logout(); // revoga o refresh no servidor, não só no navegador
     router.replace('/login');
-  }
-
-  function toggle(label: string) {
-    setAbertos((s) => ({ ...s, [label]: !s[label] }));
-  }
-
-  function alternarMenu() {
-    setMenuMinimizado((atual) => {
-      const proximo = !atual;
-      localStorage.setItem('recorra_sidebar_escondida', proximo ? '1' : '0');
-      return proximo;
-    });
   }
 
   function alternarTema() {
@@ -138,7 +151,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }
 
   async function limparCache() {
-    if (!window.confirm('Limpar o cache e as preferências locais do Recorrai? Sua sessão será mantida.')) return;
+    if (!window.confirm('Limpar o cache e as preferências locais do NX Cobranças? Sua sessão será mantida.')) return;
     const token = localStorage.getItem('recorra_token');
     const refresh = localStorage.getItem('recorra_refresh');
     localStorage.clear();
@@ -152,122 +165,139 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     window.location.reload();
   }
 
-  const visivel = (it: Item) => !it.tela || (telas !== null && telas.includes(it.tela));
-  const todosItens = grupos.flatMap((g) => g.items).filter(visivel);
-  const itensFixados = fixados.map((h) => todosItens.find((it) => it.href === h)).filter(Boolean) as Item[];
+  const alternar = (p: Popover) => setAberto((a) => (a === p ? null : p));
+  const ativo = (href: string) => pathname.startsWith(href);
 
-  /** Link do menu com o alfinete de fixar no topo (aparece ao passar o mouse). */
-  const linkItem = (it: Item, compacto: boolean, recuo: boolean) => {
+  /** Botão redondo do dock, com dica ao passar o mouse. */
+  const dockBtn = (opts: { label: string; icon: LucideIcon; href?: string; onClick?: () => void; on?: boolean; key?: string }) => {
+    const Icon = opts.icon;
+    const cls = `group relative grid h-10 w-10 shrink-0 place-items-center rounded-full transition duration-300 ease-glass ${opts.on ? 'bg-pill text-pill-on' : 'text-muted hover:bg-canvas hover:text-ink'}`;
+    const dica = (
+      <span className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 hidden -translate-y-1/2 whitespace-nowrap rounded-full bg-pill px-3 py-1 text-xs font-medium text-pill-on opacity-0 shadow-lg transition group-hover:opacity-100 md:block">{opts.label}</span>
+    );
+    return opts.href ? (
+      <Link key={opts.key ?? opts.href} href={opts.href} aria-label={opts.label} className={cls}><Icon size={18} strokeWidth={1.8} />{dica}</Link>
+    ) : (
+      <button key={opts.key ?? opts.label} type="button" onClick={opts.onClick} aria-label={opts.label} aria-expanded={opts.on} className={cls}><Icon size={18} strokeWidth={1.8} />{dica}</button>
+    );
+  };
+
+  /** Linha de menu flutuante, com alfinete para fixar no dock. */
+  const linhaMenu = (it: Item) => {
     const Icon = it.icon;
-    const active = pathname.startsWith(it.href);
     const fixo = fixados.includes(it.href);
     return (
-      <div key={it.href} className="group relative">
-        <Link href={it.href} title={compacto ? it.label : undefined} className={`flex items-center rounded py-2 text-sm transition ${compacto ? 'justify-center px-2' : `gap-3 ${recuo ? 'pl-8' : 'px-3'} pr-8`} ${active ? 'bg-primary-tint font-medium text-primary' : 'text-muted hover:bg-canvas'}`}>
-          <Icon size={recuo ? 16 : 18} />
-          {!compacto && it.label}
+      <div key={it.href} className="group flex items-center gap-1">
+        <Link href={it.href} className={`flex flex-1 items-center gap-3 rounded-full px-3 py-2 text-sm transition ${ativo(it.href) ? 'bg-pill font-medium text-pill-on' : 'text-ink hover:bg-canvas'}`}>
+          <Icon size={16} strokeWidth={1.8} /> {it.label}
         </Link>
-        {!compacto && (
-          <button type="button" onClick={() => alternarFixado(it.href)} title={fixo ? 'Desafixar do topo' : 'Fixar no topo do menu'} aria-label={fixo ? `Desafixar ${it.label}` : `Fixar ${it.label} no topo`}
-            className={`absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 transition ${fixo ? 'text-primary opacity-100' : 'text-muted opacity-0 hover:text-primary focus:opacity-100 group-hover:opacity-100'}`}>
-            {fixo ? <PinOff size={13} /> : <Pin size={13} />}
-          </button>
-        )}
+        <button type="button" onClick={() => alternarFixado(it.href)} title={fixo ? 'Tirar do dock' : 'Fixar no dock'} aria-label={fixo ? `Tirar ${it.label} do dock` : `Fixar ${it.label} no dock`}
+          className={`grid h-8 w-8 place-items-center rounded-full transition ${fixo ? 'text-primary' : 'text-muted opacity-0 hover:bg-canvas hover:text-ink focus:opacity-100 group-hover:opacity-100'}`}>
+          {fixo ? <PinOff size={14} /> : <Pin size={14} />}
+        </button>
       </div>
     );
   };
 
-  const navContent = (compacto = false) => (
-    <>
-      <nav className={`min-h-0 flex-1 space-y-1 overflow-y-auto ${compacto ? 'p-2' : 'p-3'}`}>
-        {itensFixados.length > 0 && (
-          <div className="mb-2 border-b border-line pb-2">
-            {!compacto && <div className="flex items-center gap-2 px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-muted"><Pin size={13} /> Fixados</div>}
-            <div className="space-y-0.5">{itensFixados.map((it) => linkItem(it, compacto, false))}</div>
-          </div>
-        )}
-        {grupos
-          .map((g) => ({ ...g, items: g.items.filter(visivel) }))
-          .filter((g) => g.items.length > 0)
-          .map((g) => {
-          const aberto = abertos[g.label];
-          const GIcon = g.icon;
-          // Grupos com um único item viram link direto (sem cabeçalho recolhível).
-          if (g.items.length === 1) return linkItem(g.items[0], compacto, false);
-          return (
-            <div key={g.label} className="pt-1">
-              <button onClick={() => toggle(g.label)} title={compacto ? g.label : undefined} className={`flex w-full items-center rounded py-2 text-xs font-semibold uppercase tracking-wide text-muted hover:bg-canvas ${compacto ? 'justify-center px-2' : 'gap-2 px-3'}`}>
-                <GIcon size={15} />
-                {!compacto && <><span className="flex-1 text-left">{g.label}</span><ChevronDown size={14} className={`transition ${aberto ? '' : '-rotate-90'}`} /></>}
-              </button>
-              {aberto && <div className="mt-0.5 space-y-0.5">{g.items.map((it) => linkItem(it, compacto, true))}</div>}
-            </div>
-          );
-        })}
-      </nav>
-      <div className={`shrink-0 border-t border-line bg-surface ${compacto ? 'p-2' : 'p-3'}`}>
-        <button onClick={alternarMenu} className="mb-1 hidden w-full items-center gap-3 rounded border border-line px-3 py-2 text-sm font-medium text-ink transition hover:border-primary hover:bg-primary-tint hover:text-primary md:flex"><PanelLeftClose size={18} /> Esconder menu</button>
-        <button onClick={alternarTema} title={compacto ? (escuro ? 'Modo claro' : 'Modo escuro') : undefined} aria-label={escuro ? 'Ativar modo claro' : 'Ativar modo escuro'} className={`mb-1 flex w-full items-center rounded py-2 text-sm text-muted transition hover:bg-canvas ${compacto ? 'justify-center px-2' : 'gap-3 px-3'}`}>{escuro ? <Sun size={18} /> : <Moon size={18} />}{!compacto && (escuro ? 'Modo claro' : 'Modo escuro')}</button>
-        <button onClick={limparCache} title={compacto ? 'Limpar cache' : undefined} className={`mb-1 flex w-full items-center rounded py-2 text-sm text-muted transition hover:bg-canvas ${compacto ? 'justify-center px-2' : 'gap-3 px-3'}`}><Eraser size={18} />{!compacto && 'Limpar cache'}</button>
-        <Link href="/perfil" title={compacto ? 'Meu perfil' : undefined} className={`mb-1 flex w-full items-center rounded py-2 text-sm transition ${pathname.startsWith('/perfil') ? 'bg-primary-tint font-medium text-primary' : 'text-muted hover:bg-canvas'} ${compacto ? 'justify-center px-2' : 'gap-3 px-3'}`}><CircleUserRound size={18} />{!compacto && 'Meu perfil'}</Link>
-        <button onClick={sair} title={compacto ? 'Sair' : undefined} className={`flex w-full items-center rounded py-2 text-sm text-muted transition hover:bg-canvas ${compacto ? 'justify-center px-2' : 'gap-3 px-3'}`}><LogOut size={18} />{!compacto && 'Sair'}</button>
-      </div>
-    </>
-  );
+  const painel = 'rounded-[22px] border border-line p-2 shadow-[var(--shadow-pop)]';
+  const painelStyle: React.CSSProperties = { background: 'var(--surface-solid)' };
 
   return (
-    // Shell de altura fixa: a página não rola inteira — só o <main> rola. Assim a
-    // sidebar (e o topo no mobile) ficam sempre visíveis ao descer a lista.
-    // No print, solta a trava para o conteúdo inteiro sair no PDF.
-    <div className="flex h-screen overflow-hidden bg-canvas print:h-auto print:overflow-visible">
-      {/* Sidebar fixa (desktop) */}
-      {menuMinimizado ? (
-        // Menu escondido: sobra só uma faixa estreita com o botão para trazê-lo de volta.
-        <div className="hidden h-screen w-12 shrink-0 flex-col items-center border-r border-line bg-surface py-3 md:flex print:hidden">
-          <button onClick={alternarMenu} title="Mostrar menu" aria-label="Mostrar menu lateral" className="flex flex-col items-center gap-1 rounded-lg border border-primary/40 bg-primary-tint px-1.5 py-2 text-[10px] font-medium text-primary shadow-sm hover:bg-primary hover:text-white"><PanelLeftOpen size={20} /> Menu</button>
-        </div>
-      ) : (
-        <aside className="hidden h-screen w-60 shrink-0 flex-col overflow-hidden border-r border-line bg-surface md:flex print:hidden">
-          <div className="flex items-center justify-between border-b border-line px-5 py-4">
-            <div className="flex items-baseline gap-1.5">
-              <Logo size={30} />
-              <span className="text-[10px] font-medium text-muted">v{APP_VERSION}</span>
-            </div>
-          </div>
-          {navContent(false)}
-        </aside>
-      )}
+    // Shell de altura fixa: só o <main> rola; topo e dock ficam sempre visíveis.
+    <div className="relative flex h-screen flex-col overflow-hidden print:h-auto print:overflow-visible">
+      {/* ---------------- Topbar ---------------- */}
+      <header className="z-30 shrink-0 px-4 pt-4 sm:px-6 md:pl-[104px] md:pr-8 print:hidden">
+        <div className="mx-auto flex max-w-[1840px] flex-wrap items-center gap-3 xl:flex-nowrap">
+          <Link href="/dashboard" className="flex shrink-0 items-baseline gap-2">
+            <Logo size={26} />
+            <span className="rounded-full border border-line px-1.5 py-0.5 text-[10px] font-semibold text-muted">v{APP_VERSION}</span>
+          </Link>
 
-      {/* Drawer + overlay (mobile) */}
-      {menuAberto && (
-        <div className="fixed inset-0 z-40 bg-black/40 md:hidden" onClick={() => setMenuAberto(false)} />
-      )}
-      <aside className={`fixed inset-y-0 left-0 z-50 flex w-64 max-w-[85vw] flex-col border-r border-line bg-surface transition-transform duration-200 md:hidden print:hidden ${menuAberto ? 'translate-x-0' : '-translate-x-full'}`}>
-        <div className="flex items-center justify-between border-b border-line px-4 py-4">
-          <div className="flex items-baseline gap-1.5">
-            <Logo size={28} />
-            <span className="text-[10px] font-medium text-muted">v{APP_VERSION}</span>
+          {/* Cápsula de navegação: no centro no desktop largo, numa linha própria abaixo de 1280px */}
+          <nav aria-label="Navegação principal" className="order-3 w-full xl:order-none xl:flex xl:w-auto xl:flex-1 xl:justify-center">
+            <div ref={navRef} className="glass relative flex max-w-full gap-0.5 overflow-x-auto rounded-full p-1 [scrollbar-width:none] xl:w-auto">
+              {indicador && (
+                <span aria-hidden="true" className="absolute top-1 h-[calc(100%-8px)] rounded-full bg-pill shadow-sm transition-all duration-500 ease-glass"
+                  style={{ left: indicador.left, width: indicador.width }} />
+              )}
+              {principais.map((it) => {
+                const on = ativoPrincipal === it.href;
+                return (
+                  <Link key={it.href} href={it.href} data-ativo={on ? '1' : undefined} aria-current={on ? 'page' : undefined}
+                    className={`relative z-10 shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors duration-300 ${on ? 'text-pill-on' : 'text-muted hover:text-ink'}`}>
+                    {it.label}
+                  </Link>
+                );
+              })}
+            </div>
+          </nav>
+
+          {/* Ações à direita */}
+          <div className="relative ml-auto flex shrink-0 items-center gap-2">
+            <Link href="/ajuda" aria-label="Central de Ajuda" title="Central de Ajuda" className="glass grid h-10 w-10 place-items-center rounded-full text-ink transition hover:scale-105">
+              <HelpCircle size={17} strokeWidth={1.8} />
+            </Link>
+            <button type="button" onClick={() => alternar('conta')} aria-label="Menu da conta" aria-expanded={aberto === 'conta'}
+              className="grid h-10 w-10 place-items-center rounded-full bg-accent text-sm font-bold text-accent-on ring-2 ring-white/20 transition hover:scale-105">
+              {iniciais(me?.nome)}
+            </button>
+            {aberto === 'conta' && (
+              <div className={`absolute right-0 top-12 z-50 w-64 ${painel}`} style={painelStyle}>
+                <div className="px-3 pb-2 pt-1">
+                  <div className="truncate text-sm font-semibold text-ink">{me?.nome ?? '—'}</div>
+                  <div className="truncate text-xs text-muted">{me?.email}</div>
+                  {me?.tenant?.nome && <div className="mt-1 truncate text-xs text-muted">{me.tenant.nome}</div>}
+                </div>
+                <div className="my-1 h-px bg-line" />
+                <Link href="/perfil" className="flex items-center gap-3 rounded-full px-3 py-2 text-sm text-ink hover:bg-canvas"><CircleUserRound size={16} /> Meu perfil</Link>
+                <button type="button" onClick={limparCache} className="flex w-full items-center gap-3 rounded-full px-3 py-2 text-sm text-ink hover:bg-canvas"><Eraser size={16} /> Limpar cache</button>
+                <div className="my-1 h-px bg-line" />
+                <button type="button" onClick={sair} className="flex w-full items-center gap-3 rounded-full px-3 py-2 text-sm text-danger hover:bg-danger-tint"><LogOut size={16} /> Sair</button>
+              </div>
+            )}
           </div>
-          <button onClick={() => setMenuAberto(false)} className="rounded p-1.5 text-muted hover:bg-canvas" aria-label="Fechar menu">
-            <X size={20} />
-          </button>
         </div>
-        {navContent(false)}
+      </header>
+
+      {/* ---------------- Dock (vertical à esquerda no desktop, barra inferior no celular) ---------------- */}
+      <aside aria-label="Atalhos"
+        className="glass fixed bottom-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full p-1.5 md:bottom-auto md:left-5 md:top-1/2 md:-translate-x-0 md:-translate-y-1/2 md:flex-col md:p-2.5 print:hidden"
+        style={{ background: 'var(--dock)' }}>
+        {dockBtn({ label: 'Todas as telas', icon: LayoutGrid, onClick: () => alternar('todas'), on: aberto === 'todas' })}
+        {itensFixados.length > 0 && <span className="mx-0.5 h-6 w-px bg-line md:mx-0 md:my-1 md:h-px md:w-6" />}
+        {itensFixados.slice(0, 6).map((it) => dockBtn({ label: it.label, icon: it.icon, href: it.href, on: ativo(it.href), key: `fix-${it.href}` }))}
+        <span className="mx-0.5 h-6 w-px bg-line md:mx-0 md:my-1 md:h-px md:w-6" />
+        {configItens.length > 0 && dockBtn({ label: 'Configurações', icon: Settings, onClick: () => alternar('config'), on: aberto === 'config' || configItens.some((it) => ativo(it.href)) })}
+        {dockBtn({ label: 'Meu perfil', icon: CircleUserRound, href: '/perfil', on: ativo('/perfil') })}
+        {dockBtn({ label: escuro ? 'Modo claro' : 'Modo escuro', icon: escuro ? Sun : Moon, onClick: alternarTema })}
+
+        {aberto === 'todas' && (
+          <div className={`absolute bottom-full left-1/2 mb-3 w-[min(92vw,320px)] -translate-x-1/2 md:bottom-auto md:left-full md:top-1/2 md:mb-0 md:ml-4 md:translate-x-0 md:-translate-y-1/2 ${painel}`} style={painelStyle}>
+            <div className="max-h-[70vh] overflow-y-auto">
+              {grupos.map((g) => ({ ...g, items: g.items.filter(visivel) })).filter((g) => g.items.length > 0).map((g) => (
+                <div key={g.label} className="mb-1">
+                  <div className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-muted">{g.label}</div>
+                  {g.items.map(linhaMenu)}
+                </div>
+              ))}
+            </div>
+            <p className="px-3 pb-1 pt-2 text-[11px] text-muted">Use o alfinete para fixar uma tela no dock.</p>
+          </div>
+        )}
+        {aberto === 'config' && (
+          <div className={`absolute bottom-full left-1/2 mb-3 w-[min(92vw,300px)] -translate-x-1/2 md:bottom-auto md:left-full md:top-1/2 md:mb-0 md:ml-4 md:translate-x-0 md:-translate-y-1/2 ${painel}`} style={painelStyle}>
+            <div className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-muted">Configurações</div>
+            {configItens.map(linhaMenu)}
+          </div>
+        )}
       </aside>
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        {/* Top bar (mobile) */}
-        <header className="flex shrink-0 items-center gap-3 border-b border-line bg-surface px-4 py-3 md:hidden print:hidden">
-          <button onClick={() => setMenuAberto(true)} className="rounded p-1.5 text-ink hover:bg-canvas" aria-label="Abrir menu">
-            <Menu size={22} />
-          </button>
-          <div className="flex items-baseline gap-1.5">
-            <Logo size={24} />
-            <span className="text-[10px] font-medium text-muted">v{APP_VERSION}</span>
-          </div>
-        </header>
-        <main className="min-h-0 min-w-0 flex-1 overflow-auto p-4 sm:p-6 md:p-8 print:overflow-visible">{children}</main>
-      </div>
+      {/* Clique fora fecha menus */}
+      {aberto && <div className="fixed inset-0 z-20" onClick={() => setAberto(null)} aria-hidden="true" />}
+
+      <main className="min-h-0 min-w-0 flex-1 overflow-auto px-4 pb-28 pt-6 sm:px-6 md:pb-10 md:pl-[104px] md:pr-8 print:overflow-visible print:p-0">
+        <div className="mx-auto max-w-[1840px]">{children}</div>
+      </main>
     </div>
   );
 }

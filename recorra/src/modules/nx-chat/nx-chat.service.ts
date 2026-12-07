@@ -160,7 +160,7 @@ export class NxChatService {
         },
         select: { id: true },
       });
-      if (eco) return { ok: true, acao: 'ignorado', detalhe: 'eco de um disparo do Recorrai' };
+      if (eco) return { ok: true, acao: 'ignorado', detalhe: 'eco de um disparo do NX Cobranças' };
     }
 
     const operador = await this.acharOperador(tenantId, m);

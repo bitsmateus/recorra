@@ -83,7 +83,7 @@ export function lerMensagemNx(raw: any): MensagemNx {
   // Mensagem da empresa sem atendente humano no ticket = bot/IA ou API (régua do
   // próprio Recorrai). Não é contato manual de ninguém.
   if (fromMe && !base.ticketUserId) return { ...base, tipo: 'ignorar', motivo: 'enviada por bot/API (sem atendente no ticket)' };
-  if (fromMe && base.externalKey?.startsWith('recorra-')) return { ...base, tipo: 'ignorar', motivo: 'enviada pelo Recorrai' };
+  if (fromMe && base.externalKey?.startsWith('recorra-')) return { ...base, tipo: 'ignorar', motivo: 'enviada pelo NX Cobranças' };
   return base;
 }
 

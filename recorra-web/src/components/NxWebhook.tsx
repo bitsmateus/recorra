@@ -53,7 +53,7 @@ export function NxWebhook({ conta }: { conta: { id: string; apelido: string } })
               <button onClick={() => setAberto(false)} aria-label="Fechar" className="rounded p-1 text-muted hover:bg-canvas"><X size={18} /></button>
             </div>
             <p className="mb-3 text-sm text-muted">
-              Cole este endereço no NX, na conexão deste número (Integrações → Webhook, evento de mensagens). Com ele o Recorrai:
+              Cole este endereço no NX, na conexão deste número (Integrações → Webhook, evento de mensagens). Com ele o NX Cobranças:
             </p>
             <ul className="mb-3 list-disc space-y-1 pl-5 text-sm text-ink">
               <li><b>Quando o cliente responde</b>, transfere o atendimento para a fila da operadora responsável (ou da carteira dele). Só clientes com fatura vencida, uma vez por atendimento, e nunca se já houver atendente no ticket.</li>

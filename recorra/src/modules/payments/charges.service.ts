@@ -735,7 +735,7 @@ export class ChargesService {
     if (podeCancelarGateway) {
       if (!inv.externalId || !inv.providerAccountId) {
         if (escopo === 'gateway') throw new BadRequestException('Esta fatura ainda nao foi gerada no gateway.');
-        gatewayMsg = 'Fatura nao estava gerada no gateway; removida apenas no Recorrai.';
+        gatewayMsg = 'Fatura nao estava gerada no gateway; removida apenas no NX Cobranças.';
       } else {
         try {
           const provider = await this.factory.forAccount(inv.providerAccountId);

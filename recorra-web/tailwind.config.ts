@@ -1,37 +1,42 @@
 import type { Config } from 'tailwindcss';
 
-// Paleta Recorrai — kit de marca v1.0 (public/README.txt e recorrai-brand-book.html).
+// Visual "vidro + azul NX" (canvas fotográfico, cartões translúcidos, cápsulas).
+// Todas as cores semânticas vêm de variáveis CSS (globals.css) para o tema claro/escuro.
 const config: Config = {
   content: ['./src/**/*.{ts,tsx}'],
+  darkMode: 'class',
   theme: {
     extend: {
       colors: {
-        // Cores semânticas via variáveis CSS (globals.css) para suportar tema
-        // claro/escuro. Os valores de marca fixos ficam onde não mudam com o tema.
         primary: {
-          DEFAULT: 'var(--primary)', // teal da marca (clareia um pouco no escuro)
-          hover: '#0C6B63', // teal escuro
-          soft: '#3AA8A6',
+          DEFAULT: 'var(--primary)', // azul NX (mais claro no escuro para leitura)
+          hover: 'var(--accent-hover)',
+          soft: 'var(--lime)',
           tint: 'var(--primary-tint)',
         },
-        // Verde da marca (o "ai" da logo) — também o positivo da interface.
-        success: { DEFAULT: '#22A45D', tint: 'var(--success-tint)' },
-        warning: { DEFAULT: '#F0A93B', tint: 'var(--warning-tint)' }, // âmbar (pendência)
-        danger: { DEFAULT: '#EF4444', tint: 'var(--danger-tint)' },
-        ink: 'var(--ink)', // grafite (texto)
+        accent: { DEFAULT: 'var(--accent)', on: 'var(--on-accent)' },
+        success: { DEFAULT: 'var(--good)', tint: 'var(--success-tint)' },
+        warning: { DEFAULT: '#F0A93B', tint: 'var(--warning-tint)' },
+        danger: { DEFAULT: 'var(--bad)', tint: 'var(--danger-tint)' },
+        ink: 'var(--ink)',
         muted: 'var(--muted)',
         line: 'var(--line)',
         surface: 'var(--surface)',
-        canvas: 'var(--canvas)', // nuvem (fundo)
+        canvas: 'var(--canvas)',
+        glass: 'var(--glass)',
+        pill: { DEFAULT: 'var(--pill)', on: 'var(--on-pill)' },
       },
       borderRadius: {
-        DEFAULT: '10px',
-        lg: '16px',
+        DEFAULT: '12px',
+        lg: '22px',
+        xl: '26px',
       },
       fontFamily: {
-        sans: ['Inter', 'Segoe UI', 'system-ui', 'sans-serif'],
-        // Títulos e logo (Unbounded SemiBold, carregada localmente em globals.css).
-        display: ['Unbounded', 'Inter', 'system-ui', 'sans-serif'],
+        sans: ['Urbanist', 'ui-sans-serif', 'system-ui', 'Segoe UI', 'sans-serif'],
+        display: ['Urbanist', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+      },
+      transitionTimingFunction: {
+        glass: 'cubic-bezier(.2,.8,.2,1)',
       },
     },
   },

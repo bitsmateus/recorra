@@ -10,7 +10,7 @@ export interface HelpTopic {
 }
 
 /**
- * Manual funcional oficial do Recorrai.
+ * Manual funcional oficial do NX Cobranças.
  *
  * Este catálogo é publicado junto com o frontend e deve refletir o comportamento
  * vigente do produto. Mudanças funcionais precisam atualizar este arquivo ou o
@@ -33,7 +33,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Acompanhe os envios em Disparos e os resultados no Dashboard e Relatórios.',
     ],
     rules: [
-      'O Recorrai não substitui o ERP: ele sincroniza cobranças, acompanha pagamentos e executa a comunicação.',
+      'O NX Cobranças não substitui o ERP: ele sincroniza cobranças, acompanha pagamentos e executa a comunicação.',
       'Uma cobrança só recebe mensagens automáticas quando está aberta, com gestão ATIVA, não contestada e encontra um passo de régua correspondente ao seu vencimento.',
       'Antes da produção, teste gateway, canal, variáveis das mensagens e permissões da equipe.',
     ],
@@ -48,7 +48,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Cobranças LEGADO não compõem a inadimplência operacional atual.',
       'Disparos são recortados pela data do envio; faturas são recortadas pela data de vencimento.',
       'Por operador — Disparos: "Régua" conta as mensagens automáticas (e de campanha) enviadas aos clientes de que a pessoa é responsável; "Manuais" são as que ela enviou; "Chat NX" são as conversas dela registradas pelo webhook do NX. Falhas = disparos que não saíram. "Sem responsável" são clientes ainda não distribuídos.',
-      'Por operador — Chamados (atendimentos): "Atendidos" = conversas da pessoa no chat do NX (uma por atendimento por dia) + conversas que ela respondeu na caixa de entrada do Recorrai. "Cliente respondeu" = clientes dela que responderam e caíram na fila dela; "Promessas" = promessas que ela registrou. O chat NX depende do webhook ligado em Canais.',
+      'Por operador — Chamados (atendimentos): "Atendidos" = conversas da pessoa no chat do NX (uma por atendimento por dia) + conversas que ela respondeu na caixa de entrada do NX Cobranças. "Cliente respondeu" = clientes dela que responderam e caíram na fila dela; "Promessas" = promessas que ela registrou. O chat NX depende do webhook ligado em Canais.',
       'A seção "Por operador" aparece só para quem vê o painel geral (administração ou Relatórios liberado); o operador vê o "Meu painel".',
     ],
   },
@@ -61,11 +61,11 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Na sincronização, um cliente existente com o mesmo documento é atualizado em vez de duplicado.',
       'Dados de contato incompletos podem impedir o envio pelo canal correspondente.',
       'A exclusão do cliente pode remover dados relacionados; revise o histórico antes de confirmar.',
-      'Voalle: use o endereço do ERP, o Client ID/Client Secret do usuário "Integrador" e o Syndata (Suíte > Configurações). O Recorra busca clientes, as cobranças em aberto (boleto/carnê) com CPF e número do contrato, e confirma os pagamentos pelo histórico do cliente, com a data real do recebimento. Cobranças pagas parcialmente ou por outra forma de cobrança que não boleto/carnê não aparecem na lista de abertas da Voalle.', 'Quando o ERP de origem informa a situação do contrato (em alguns ERPs), ela aparece ao lado do número do contrato — não é editável no Recorrai, vem da sincronização.',
+      'Voalle: use o endereço do ERP, o Client ID/Client Secret do usuário "Integrador" e o Syndata (Suíte > Configurações). O NX Cobranças busca clientes, as cobranças em aberto (boleto/carnê) com CPF e número do contrato, e confirma os pagamentos pelo histórico do cliente, com a data real do recebimento. Cobranças pagas parcialmente ou por outra forma de cobrança que não boleto/carnê não aparecem na lista de abertas da Voalle.', 'Quando o ERP de origem informa a situação do contrato (em alguns ERPs), ela aparece ao lado do número do contrato — não é editável no NX Cobranças, vem da sincronização.',
       'Notas são um registro livre da equipe (não alteram fatura/cadastro) e mostram quem escreveu e quando.',
       'Origem do atendimento (tela do cliente, em cada fatura): indica de onde veio a negociação/pagamento — Ligação, Omni, Chamado, WhatsApp de outro número, Presencial — e quem negociou. Escolha na lista ou use "+ Nova origem" para criar a sua. Com a origem registrada, o crédito da recuperação vai para quem negociou (contato manual), mesmo que o cliente seja de outra carteira. Operador registra em seu próprio nome; gestão pode indicar outra pessoa. Tudo fica na auditoria e aparece nos relatórios (coluna e quadro "Por origem do atendimento").',
       'Pausar cobrança: ao lado de Nota e Promessa, o botão "Pausar cobrança" (com motivo opcional) desliga a cobrança automática só deste cliente: a régua não envia nada, as mensagens da régua/campanha que estavam na fila são seguradas, e aparece o alerta vermelho "Cobrança automática desligada" na linha do tempo, no cabeçalho do cliente e no card da Esteira. Envios manuais continuam liberados. "Retomar cobrança" religa na hora. Quem pausou e quando fica na auditoria.',
-      'Promessa de pagamento é uma nota com data (e valor opcional): fica destacada na linha do tempo, pausa a cobrança automática do cliente até a data (aviso vermelho "Pausada por promessa") e o Recorrai tenta registrá-la também no ERP — hoje nenhum ERP suportado tem esse envio implementado.',
+      'Promessa de pagamento é uma nota com data (e valor opcional): fica destacada na linha do tempo, pausa a cobrança automática do cliente até a data (aviso vermelho "Pausada por promessa") e o NX Cobranças tenta registrá-la também no ERP — hoje nenhum ERP suportado tem esse envio implementado.',
       'Acordos (tela do cliente): "Registrar acordo" anota o que foi combinado — tipo (texto livre, com sugestões: parcelamento, desconto para quitar, troca de vencimento…), forma de pagamento (Pix, boleto, cartão, dinheiro, transferência, outro), data do acordo, "pagar até"/1ª parcela, valor da dívida, valor acordado (o desconto é calculado), parcelas e observação. Todo cobrador cria e edita; o acordo também aparece na linha do tempo (inclusive na Esteira) e conta com o autor.',
       'O registro de acordo NÃO gera nem cancela faturas e não pausa a régua. Só quem registrou (ou OWNER/ADMIN/FINANCEIRO) exclui um acordo anotado. Acordos de renegociação (que geraram parcelas e faturas novas) permitem editar tipo, forma, datas, situação e observação, mas não valores e não podem ser excluídos — só cancelados por OWNER/ADMIN.',
       'Risco de pagamento (painel do cliente): score de 0 a 100 medido pelas ÚLTIMAS 6 cobranças PAGAS (atraso médio, quantas em dia, pior atraso, tendência) e pelas vencidas em aberto agora. O painel mostra cada motivo com os pontos e a lista das pagas usadas. 70+ = Bom pagador, 30–69 = Atenção, abaixo de 30 = Risco.',
@@ -88,7 +88,7 @@ export const HELP_TOPICS: HelpTopic[] = [
   },
   {
     id: 'api-tokens', section: 'Integrações', title: 'API e tokens de acesso',
-    summary: 'Integre sistemas externos à API pública do Recorrai (/api/v1) com tokens por escopo.',
+    summary: 'Integre sistemas externos à API pública do NX Cobranças (/api/v1) com tokens por escopo.',
     steps: [
       'Abra Configurações > API.',
       'Em "Criar token", dê um nome, marque as permissões (escopos) e, se quiser, uma data de expiração.',
@@ -128,7 +128,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Sandbox e produção são ambientes diferentes; uma chave de um ambiente não funciona necessariamente no outro.',
       'Atualmente a importação geral está disponível quando o provedor implementa essa capacidade, com suporte principal ao Asaas.',
       'O webhook acelera a baixa, e a conciliação periódica funciona como rede de segurança.',
-      'Remover a conta do Recorrai não cancela cobranças existentes no provedor.',
+      'Remover a conta do NX Cobranças não cancela cobranças existentes no provedor.',
     ],
   },
   {
@@ -141,8 +141,8 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Cobranças anteriores à janela ficam como LEGADO: permanecem visíveis e conciliáveis, mas não entram em réguas, campanhas automáticas, risco operacional, total atual em aberto ou geração em lote.',
       'A janela escolhida fica salva no gateway e é reutilizada na sincronização diária.',
       'A reimportação atualiza a cobrança pelo identificador do gateway, sem criar duplicata.',
-      'Asaas: quando o ERP atualiza uma cobrança vencida para somar multa/juros, o Asaas troca a data de vencimento para a nova e guarda a original; o Recorrai usa a data ORIGINAL, para a fatura continuar vencida e a régua de atraso disparar (antes ela "vencia de novo" todo dia).',
-      'Importar não cria um novo boleto: registra no Recorrai a cobrança que já existe no gateway.',
+      'Asaas: quando o ERP atualiza uma cobrança vencida para somar multa/juros, o Asaas troca a data de vencimento para a nova e guarda a original; o NX Cobranças usa a data ORIGINAL, para a fatura continuar vencida e a régua de atraso disparar (antes ela "vencia de novo" todo dia).',
+      'Importar não cria um novo boleto: registra no NX Cobranças a cobrança que já existe no gateway.',
     ],
   },
   {
@@ -163,7 +163,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     steps: ['Clique em Gerar cobrança manual.', 'Localize e selecione o cliente.', 'Informe valor, vencimento e descrição.', 'Escolha Só registrar ou selecione gateway e método.', 'Confirme e consulte os dados de pagamento na linha criada.'],
     rules: [
       'Só registrar cria a fatura localmente, sem Pix/boleto/link no gateway.',
-      'Ao escolher gateway, o Recorrai cria uma nova cobrança real no provedor.',
+      'Ao escolher gateway, o NX Cobranças cria uma nova cobrança real no provedor.',
       'Pix tenta armazenar o código copia e cola; boleto armazena linha/URL; cartão normalmente disponibiliza o fluxo de pagamento do gateway.',
       'Uma cobrança já emitida não permite alterar localmente o valor para evitar divergência com o gateway.',
       'Use a criação manual para exceções; mensalidades normalmente devem ser geradas pelo ERP/gateway e importadas.',
@@ -172,9 +172,9 @@ export const HELP_TOPICS: HelpTopic[] = [
   {
     id: 'cancelar-excluir', section: 'Cobranças', title: 'Excluir ou cancelar cobranças',
     summary: 'Escolha consciente entre remover apenas o registro local e cancelar no provedor.',
-    steps: ['Clique no ícone de excluir da cobrança.', 'Leia se ela já foi gerada no gateway.', 'Escolha remover somente do Recorrai ou cancelar também no gateway, quando oferecido.', 'Confirme e revise a mensagem de resultado.'],
+    steps: ['Clique no ícone de excluir da cobrança.', 'Leia se ela já foi gerada no gateway.', 'Escolha remover somente do NX Cobranças ou cancelar também no gateway, quando oferecido.', 'Confirme e revise a mensagem de resultado.'],
     rules: [
-      'Remover somente do Recorrai não cancela boleto, Pix ou link no gateway.',
+      'Remover somente do NX Cobranças não cancela boleto, Pix ou link no gateway.',
       'Cancelar no gateway depende de identificador externo, conta vinculada e resposta do provedor.',
       'A exclusão em massa é conservadora e não cancela cobranças no gateway.',
       'Ações relevantes são registradas na auditoria do backend.',
@@ -276,10 +276,10 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Credenciais são cifradas e não são exibidas novamente.',
       'Informe o número de cada conta (ex.: 1000, 2000) clicando em "+ informar número" no card: ele aparece nos disparos e no relatório de recuperação por canal e número.',
       'Contas NX: em "Webhook do chat (fila + contato manual)" copie o endereço e cadastre no NX, na conexão daquele número (Integrações → Webhook de mensagens). O endereço tem um código secreto; "Gerar novo endereço" invalida o anterior.',
-      'Com o webhook ligado, quando um cliente com fatura vencida responde no chat, o Recorrai transfere o atendimento para a fila da operadora responsável (fila pessoal em Equipe) ou, se ela não tiver, para a fila da carteira (Réguas → Carteiras). Só uma vez por atendimento e nunca se já houver atendente no ticket — se a equipe mover depois, o Recorrai não mexe.',
+      'Com o webhook ligado, quando um cliente com fatura vencida responde no chat, o NX Cobranças transfere o atendimento para a fila da operadora responsável (fila pessoal em Equipe) ou, se ela não tiver, para a fila da carteira (Réguas → Carteiras). Só uma vez por atendimento e nunca se já houver atendente no ticket — se a equipe mover depois, o NX Cobranças não mexe.',
       'Com o webhook ligado, a conversa que a atendente faz direto no chat do NX com um cliente que tem fatura em aberto vira um contato MANUAL dela (um por atendimento por dia, marcado "chat NX"). Para reconhecer quem é, informe o ID do usuário no NX em Equipe; sem isso, o contato é registrado com o nome da atendente do NX e o crédito segue a regra da responsável.',
-      'Mensagens de bot/IA e as enviadas pelo próprio Recorrai pelo NX não contam como contato manual. A janela "Webhook do chat" mostra as últimas transferências e conversas registradas, para conferir se a integração está funcionando.',
-      'A caixa de entrada do Recorrai responde pelo mesmo número em que o cliente escreveu.',
+      'Mensagens de bot/IA e as enviadas pelo próprio NX Cobranças pelo NX não contam como contato manual. A janela "Webhook do chat" mostra as últimas transferências e conversas registradas, para conferir se a integração está funcionando.',
+      'A caixa de entrada do NX Cobranças responde pelo mesmo número em que o cliente escreveu.',
     ],
   },
   {
@@ -303,15 +303,15 @@ export const HELP_TOPICS: HelpTopic[] = [
       'O nome do template oficial deve corresponder ao aprovado no provedor.',
       'Parâmetros posicionais precisam seguir a mesma ordem aprovada.',
       'Variável sem valor pode bloquear template oficial.',
-      'Botão de link (URL): o WhatsApp só deixa completar o final de um domínio fixo aprovado no template. Por isso o botão deve receber "Página de pagamento (Recorrai)" — a régua e a campanha já sugerem essa opção e recusam ao salvar o mapeamento para "Link de pagamento" ou "Boleto", que são URLs do ERP e fariam a Meta rejeitar o envio. Para mandar o link do ERP, use {{link}} no texto da mensagem.',
+      'Botão de link (URL): o WhatsApp só deixa completar o final de um domínio fixo aprovado no template. Por isso o botão deve receber "Página de pagamento (NX Cobranças)" — a régua e a campanha já sugerem essa opção e recusam ao salvar o mapeamento para "Link de pagamento" ou "Boleto", que são URLs do ERP e fariam a Meta rejeitar o envio. Para mandar o link do ERP, use {{link}} no texto da mensagem.',
       'Botão "Copiar código da oferta": é o cupom da Meta, tem rótulo fixo e só carrega um código curto — o Pix copia-e-cola não cabe e a Meta recusa o envio. A régua e a campanha não oferecem mais Pix nem link nesse botão.',
-      'Modelo recomendado de template de cobrança: dois botões de link, ambos apontando para a Recorrai e mapeados para "Página de pagamento (Recorrai)". "Ver boleto" usa a base .../boleto/ e redireciona direto para o boleto original do gateway ou ERP; "Pagar com Pix" usa a base .../pay/ e abre a página da Recorrai com QR Code, Pix copia-e-cola e o boleto. Na tela de Templates os botões "+ Boleto (abre direto)" e "+ Pix (página com QR)" já criam esse par pronto, com rótulo, base e exemplo preenchidos.',
+      'Modelo recomendado de template de cobrança: dois botões de link, ambos apontando para o NX Cobranças e mapeados para "Página de pagamento (NX Cobranças)". "Ver boleto" usa a base .../boleto/ e redireciona direto para o boleto original do gateway ou ERP; "Pagar com Pix" usa a base .../pay/ e abre a página do NX Cobranças com QR Code, Pix copia-e-cola e o boleto. Na tela de Templates os botões "+ Boleto (abre direto)" e "+ Pix (página com QR)" já criam esse par pronto, com rótulo, base e exemplo preenchidos.',
       'Alterar um modelo não altera automaticamente mensagens já enfileiradas, pois o conteúdo pode já ter sido resolvido.',
     ],
   },
   {
     id: 'disparos', section: 'Comunicação', title: 'Disparos e estados de entrega',
-    summary: 'Auditoria operacional das mensagens criadas pelo Recorrai.',
+    summary: 'Auditoria operacional das mensagens criadas pelo NX Cobranças.',
     steps: ['Abra Comunicação > Disparos.', 'Filtre por status, canal, conta, campanha, origem (Automático, Manual, Campanha, Confirmação), quem enviou ou período.', 'Abra o detalhe para ler conteúdo e erro.', 'Corrija credencial, contato, template ou variável antes de uma nova tentativa.'],
     rules: [
       'FILA significa aguardando o horário e o processamento.', 'ENVIADO significa aceito pelo provedor, não necessariamente lido.', 'ENTREGUE e LIDO dependem de retorno do canal.', 'FALHA significa que não foi possível concluir.', 'IGNORADO significa que uma regra impediu o envio, por exemplo pagamento confirmado.',
@@ -345,7 +345,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Relatórios de mensagens usam a data do disparo.',
       'Relatórios financeiros podem usar vencimento ou data de pagamento conforme o indicador.',
       'Exportações sem período podem trazer grande volume e possuem limites de segurança no backend.',
-      'O resultado representa os dados sincronizados no Recorrai; divergências devem ser conciliadas com o gateway/ERP.',
+      'O resultado representa os dados sincronizados no NX Cobranças; divergências devem ser conciliadas com o gateway/ERP.',
     ],
   },
   {
@@ -368,7 +368,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     ],
   },
   {
-    id: 'plano', section: 'Administração', title: 'Plano, limites e faturamento do Recorrai',
+    id: 'plano', section: 'Administração', title: 'Plano, limites e faturamento do NX Cobranças',
     summary: 'Consulta do plano contratado, consumo e recursos disponíveis.',
     steps: ['Abra Configurações > Plano.', 'Confira clientes, disparos e usuários incluídos.', 'Revise alertas de limite.', 'Solicite mudança de plano quando necessário.'],
     rules: [
@@ -380,7 +380,7 @@ export const HELP_TOPICS: HelpTopic[] = [
   },
   {
     id: 'acordos-assinaturas', section: 'Recursos financeiros', title: 'Acordos e assinaturas internas',
-    summary: 'Recursos adicionais para parcelamento de dívida e recorrência criada pelo próprio Recorrai.',
+    summary: 'Recursos adicionais para parcelamento de dívida e recorrência criada pelo próprio NX Cobranças.',
     steps: ['Em Acordos, selecione o cliente, dívida, desconto e parcelas.', 'Revise vencimentos e acompanhe cada parcela.', 'Em Assinaturas, defina plano, valor, ciclo, método e dia de vencimento.', 'Pause ou cancele quando a recorrência não deve continuar.'],
     rules: [
       'Acordo preserva referência das faturas de origem e cria parcelas conforme a condição negociada.',
@@ -401,11 +401,11 @@ export const HELP_TOPICS: HelpTopic[] = [
     ],
   },
   {
-    id: 'cache-menu', section: 'Administração', title: 'Menu lateral e limpeza de cache',
-    summary: 'Preferências locais de navegação e recuperação da interface.',
-    steps: ['Use o ícone no cabeçalho lateral para minimizar.', 'No modo compacto, passe o mouse nos ícones para ver os nomes.', 'Use o botão de expandir sempre visível no topo, abaixo do ícone do Recorrai.', 'Clique em Limpar cache quando a interface exibir informação visual antiga.'],
+    id: 'cache-menu', section: 'Administração', title: 'Navegação, atalhos e limpeza de cache',
+    summary: 'Menu do topo, barra de atalhos, tema e recuperação da interface.',
+    steps: ['Use o menu em cápsula no topo para as telas do dia a dia (Dashboard, Clientes, Cobranças, Campanhas, Disparos, Réguas, Esteira, Relatórios).', 'Na barra de atalhos (à esquerda no computador, no rodapé no celular), "Todas as telas" lista tudo; use o alfinete para fixar uma tela na barra.', 'A engrenagem da barra abre as Configurações; o ícone de sol/lua troca entre tema claro e escuro (o padrão é o claro).', 'Clique no seu avatar (canto superior direito) para Meu perfil, Limpar cache e Sair. Use Limpar cache quando a interface exibir informação visual antiga.'],
     rules: [
-      'A preferência de menu minimizado fica salva no navegador.',
+      'Telas fixadas e o tema escolhido ficam salvos no navegador.',
       'Limpar cache remove preferências, sessão temporária e Cache Storage da aplicação.',
       'A limpeza preserva os tokens da sessão atual e recarrega a página.',
       'Limpar cache não altera dados do servidor, clientes, cobranças ou configurações da empresa.',

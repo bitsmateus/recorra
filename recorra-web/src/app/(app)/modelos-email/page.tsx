@@ -229,7 +229,7 @@ function MarcaModal({ onClose }: { onClose: () => void }) {
           <h2 className="text-lg font-semibold text-ink">Marca do e-mail</h2>
           <button onClick={onClose} className="rounded p-1 text-muted hover:bg-canvas"><X size={18} /></button>
         </div>
-        <p className="mb-4 text-sm text-muted">Vale para todos os e-mails enviados. É a sua marca que o cliente vê — não a da Recorrai.</p>
+        <p className="mb-4 text-sm text-muted">Vale para todos os e-mails enviados. É a sua marca que o cliente vê — não a do NX Cobranças.</p>
 
         {carregando ? <p className="text-sm text-muted">Carregando...</p> : (
           <>
@@ -246,7 +246,7 @@ function MarcaModal({ onClose }: { onClose: () => void }) {
 
             <label className="mb-3 block text-sm"><span className="mb-1 block text-xs text-muted">Logo (URL pública)</span>
               <input value={m.logoUrl || ''} onChange={(e) => set('logoUrl', e.target.value)} placeholder="https://seusite.com.br/logo.png" className={`${inputCls} font-mono text-xs`} />
-              <span className="mt-1 block text-xs text-muted">Precisa ser um endereço público na internet — o e-mail é aberto fora da Recorrai e não enxerga arquivos daqui. Sem logo, mostramos o nome da empresa.</span>
+              <span className="mt-1 block text-xs text-muted">Precisa ser um endereço público na internet — o e-mail é aberto fora do NX Cobranças e não enxerga arquivos daqui. Sem logo, mostramos o nome da empresa.</span>
             </label>
 
             <label className="mb-4 block text-sm"><span className="mb-1 block text-xs text-muted">Assinatura do rodapé (opcional)</span>

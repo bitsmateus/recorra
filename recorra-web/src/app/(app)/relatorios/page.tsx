@@ -107,8 +107,8 @@ function VisaoGeral() {
         <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">
           <Metric label="Custo de comunicação" value={brl(roi.custo)} accent="#EF4444" />
           <Metric label="Recuperado no período" value={brl(roi.recuperado)} accent="#0F6E56" />
-          <Metric label="Lucro" value={brl(roi.lucro)} accent="#14857C" />
-          <Metric label="Retorno por R$1" value={`${roi.retornoPorReal}x`} accent="#14857C" />
+          <Metric label="Lucro" value={brl(roi.lucro)} accent="#2C6BC8" />
+          <Metric label="Retorno por R$1" value={`${roi.retornoPorReal}x`} accent="#2C6BC8" />
         </div>
       )}
 
@@ -170,7 +170,7 @@ function RecuperacaoChart({ dados }: { dados: MesRec[] }) {
               return (
                 <g key={d.mes}>
                   <title>{`${d.label}: ${brl(d.recebido)} · ${d.faturas} fatura(s)`}</title>
-                  <rect x={x + bw * 0.15} y={topo} width={bw * 0.7} height={Math.max(0, alturaBarra)} rx={3} fill="#14857C" />
+                  <rect x={x + bw * 0.15} y={topo} width={bw * 0.7} height={Math.max(0, alturaBarra)} rx={3} fill="#2C6BC8" />
                   <text x={x + bw / 2} y={h - padBottom + 14} textAnchor="middle" className="fill-muted text-[10px]">{d.label}</text>
                 </g>
               );

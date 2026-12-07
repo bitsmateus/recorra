@@ -1,17 +1,24 @@
 export function PageTitle({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
-    <div className="mb-6">
-      <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">{title}</h1>
-      {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
+    <div className="surgir mb-7">
+      <h1 className="font-display text-[34px] font-semibold leading-[1.05] tracking-tight text-ink md:text-[42px]">{title}</h1>
+      {subtitle && <p className="mt-2 max-w-2xl text-sm text-muted">{subtitle}</p>}
     </div>
   );
 }
 
+/** Cores de destaque antigas (azul/teal/grafite) viram os tons do tema atual. */
+function corDestaque(accent?: string) {
+  if (!accent || accent.toUpperCase() === '#16233A') return 'var(--ink)';
+  if (accent.toUpperCase() === '#2C6BC8' || accent.toUpperCase() === '#14857C') return 'var(--primary)';
+  return accent;
+}
+
 export function Metric({ label, value, accent }: { label: string; value: string; accent?: string }) {
   return (
-    <div className="rounded-lg bg-surface p-4 shadow-sm ring-1 ring-line">
-      <div className="text-xs text-muted">{label}</div>
-      <div className="tabular mt-1 text-2xl font-semibold" style={{ color: accent || '#16233A' }}>
+    <div className="surgir rounded-lg border border-line bg-surface p-5">
+      <div className="text-xs font-medium text-muted">{label}</div>
+      <div className="tabular mt-1.5 text-[28px] font-semibold leading-tight tracking-tight" style={{ color: corDestaque(accent) }}>
         {value}
       </div>
     </div>
@@ -19,16 +26,16 @@ export function Metric({ label, value, accent }: { label: string; value: string;
 }
 
 const bandMap: Record<string, { label: string; bg: string; fg: string; dot: string }> = {
-  BOM: { label: 'Bom pagador', bg: '#E4F4EA', fg: '#0F6E56', dot: '#22A45D' },
-  ATENCAO: { label: 'Atenção', bg: '#FCF0DE', fg: '#854F0B', dot: '#F0A93B' },
-  RISCO: { label: 'Risco', bg: '#FCEBEB', fg: '#A32D2D', dot: '#EF4444' },
+  BOM: { label: 'Bom pagador', bg: 'var(--success-tint)', fg: 'var(--good)', dot: 'var(--good)' },
+  ATENCAO: { label: 'Atenção', bg: 'var(--warning-tint)', fg: '#E09A2E', dot: '#F0A93B' },
+  RISCO: { label: 'Risco', bg: 'var(--danger-tint)', fg: 'var(--bad)', dot: 'var(--coral)' },
 };
 
 export function RiskBadge({ faixa }: { faixa?: string }) {
-  const b = bandMap[faixa || ''] || { label: '—', bg: '#F1F5F9', fg: '#64748B', dot: '#94A3B8' };
+  const b = bandMap[faixa || ''] || { label: '—', bg: 'var(--canvas)', fg: 'var(--muted)', dot: 'var(--muted)' };
   return (
     <span
-      className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium"
+      className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
       style={{ background: b.bg, color: b.fg }}
     >
       <span className="h-2 w-2 rounded-full" style={{ background: b.dot }} />

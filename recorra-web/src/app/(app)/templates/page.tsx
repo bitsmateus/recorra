@@ -50,7 +50,7 @@ const inputCls = 'w-full rounded border border-line px-3 py-2 text-sm outline-no
 interface BotaoNovo { tipo: 'QUICK_REPLY' | 'URL' | 'COPY_CODE'; texto?: string; urlBase?: string; dinamica?: boolean; exemplo?: string }
 
 /**
- * Páginas públicas de pagamento da Recorrai (rotas /boleto/:token e /pay/:token da
+ * Páginas públicas de pagamento do NX Cobranças (rotas /boleto/:token e /pay/:token da
  * API, fora do prefixo /api). São o destino certo do botão de URL: a base nunca
  * muda, e o redirect resolve para o boleto que o ERP devolver na hora.
  *
@@ -269,7 +269,7 @@ function TemplateModal({ template, contas, onClose, onSaved }: {
     // Botão de URL precisa de uma base fixa. Sem isso a Meta recusa — e não serve
     // para link do SGP/boleto (URL completa de outro site): oriente a usar o corpo.
     if (!editando && botoes.some((b) => b.tipo === 'URL' && !/^https?:\/\/[^\s{}]+/i.test((b.urlBase ?? '').trim()))) {
-      return setMsg(`O botão de Link precisa de uma base fixa — use a página de pagamento da Recorrai (${BASE_BOLETO}). Se o link é de outro site (SGP/banco), coloque-o no corpo da mensagem em vez de num botão de URL.`);
+      return setMsg(`O botão de Link precisa de uma base fixa — use a página de pagamento do NX Cobranças (${BASE_BOLETO}). Se o link é de outro site (SGP/banco), coloque-o no corpo da mensagem em vez de num botão de URL.`);
     }
     // "Copiar código" é o botão de CUPOM da Meta (ela mesma rotula "copiar código
     // da oferta"). Com ele, a Meta reclassifica o template para Marketing — que
@@ -374,17 +374,17 @@ function TemplateModal({ template, contas, onClose, onSaved }: {
                    * Os dois botões de cobrança já nascem prontos — só muda a base, que
                    * fica congelada na aprovação da Meta e decide o destino:
                    *   /boleto/{{1}} → 302 para o boleto original do SGP/gateway
-                   *   /pay/{{1}}    → página da Recorrai com QR, Pix copia-e-cola e boleto
+                   *   /pay/{{1}}    → página do NX Cobranças com QR, Pix copia-e-cola e boleto
                    * Os dois recebem {{pagina}} no mapeamento da campanha/régua.
                    */}
                   <button type="button" disabled={temBoleto} title={temBoleto ? 'Já adicionado' : 'Abre o boleto original do SGP/gateway, sem página intermediária'} onClick={() => setBotoes((b) => [...b, { tipo: 'URL', texto: 'Ver boleto', urlBase: BASE_BOLETO, dinamica: true, exemplo: 'abc123' }])} className="rounded border border-line px-2 py-0.5 text-[11px] hover:bg-canvas disabled:opacity-40">+ Boleto (abre direto)</button>
-                  <button type="button" disabled={temPix} title={temPix ? 'Já adicionado' : 'Abre a página da Recorrai com QR Code e botão de copiar o Pix'} onClick={() => setBotoes((b) => [...b, { tipo: 'URL', texto: 'Pagar com Pix', urlBase: BASE_PAGINA, dinamica: true, exemplo: 'abc123' }])} className="rounded border border-line px-2 py-0.5 text-[11px] hover:bg-canvas disabled:opacity-40">+ Pix (página com QR)</button>
+                  <button type="button" disabled={temPix} title={temPix ? 'Já adicionado' : 'Abre a página do NX Cobranças com QR Code e botão de copiar o Pix'} onClick={() => setBotoes((b) => [...b, { tipo: 'URL', texto: 'Pagar com Pix', urlBase: BASE_PAGINA, dinamica: true, exemplo: 'abc123' }])} className="rounded border border-line px-2 py-0.5 text-[11px] hover:bg-canvas disabled:opacity-40">+ Pix (página com QR)</button>
                   <button type="button" onClick={() => setBotoes((b) => [...b, { tipo: 'QUICK_REPLY', texto: 'Falar com atendente' }])} className="rounded border border-line px-2 py-0.5 text-[11px] hover:bg-canvas">+ Resposta</button>
                   <button type="button" title="Botão de cupom da Meta: rótulo fixo 'Copiar código da oferta' e só cabe um código curto — o Pix copia-e-cola NÃO cabe e a Meta recusa o envio. Use + Pix." onClick={() => setBotoes((b) => [...b, { tipo: 'COPY_CODE', exemplo: 'PIX12345' }])} className="rounded border border-line px-2 py-0.5 text-[11px] text-muted hover:bg-canvas">+ Cupom</button>
                 </div>
               )}
             </div>
-            {botoes.length === 0 && <p className="text-[11px] text-muted">Sem botões. Para cobrança, adicione <b>+ Boleto</b> e <b>+ Pix</b> — os dois já vêm apontados para a Recorrai e prontos para usar. <b>Link completo de outro site (SGP/banco) vai no CORPO da mensagem</b>, numa variável; em botão de URL ele não funciona.</p>}
+            {botoes.length === 0 && <p className="text-[11px] text-muted">Sem botões. Para cobrança, adicione <b>+ Boleto</b> e <b>+ Pix</b> — os dois já vêm apontados para o NX Cobranças e prontos para usar. <b>Link completo de outro site (SGP/banco) vai no CORPO da mensagem</b>, numa variável; em botão de URL ele não funciona.</p>}
             <div className="space-y-2">
               {botoes.map((b, i) => {
                 const upd = (patch: Partial<BotaoNovo>) => setBotoes((arr) => arr.map((x, idx) => idx === i ? { ...x, ...patch } : x));
@@ -403,9 +403,9 @@ function TemplateModal({ template, contas, onClose, onSaved }: {
                           <button type="button" onClick={() => upd({ urlBase: BASE_BOLETO })} className={`rounded border px-1.5 py-0.5 ${b.urlBase === BASE_BOLETO ? 'border-primary bg-primary-tint text-primary' : 'border-line hover:bg-surface'}`}>boleto direto</button>
                           <button type="button" onClick={() => upd({ urlBase: BASE_PAGINA })} className={`rounded border px-1.5 py-0.5 ${b.urlBase === BASE_PAGINA ? 'border-primary bg-primary-tint text-primary' : 'border-line hover:bg-surface'}`}>página com Pix + boleto</button>
                         </div>
-                        <label className="flex items-center gap-1.5 text-[11px] text-muted"><input type="checkbox" checked={!!b.dinamica} onChange={(e) => upd({ dinamica: e.target.checked })} /> o link muda por cliente (a Recorrai completa o final)</label>
+                        <label className="flex items-center gap-1.5 text-[11px] text-muted"><input type="checkbox" checked={!!b.dinamica} onChange={(e) => upd({ dinamica: e.target.checked })} /> o link muda por cliente (o NX Cobranças completa o final)</label>
                         {b.dinamica && <input value={b.exemplo ?? ''} onChange={(e) => upd({ exemplo: e.target.value })} placeholder="Exemplo do final (ex.: abc123)" className={`${inputCls} text-xs`} />}
-                        <p className="text-[11px] text-muted">Já vem apontado para a <b>página de pagamento da Recorrai</b>, que é o destino certo: a base fica fixa no template aprovado e o redirect leva ao boleto que o ERP devolver na hora. Ao usar o template, mapeie este botão para <code className="text-primary">{'{{pagina}}'}</code>.</p>
+                        <p className="text-[11px] text-muted">Já vem apontado para a <b>página de pagamento do NX Cobranças</b>, que é o destino certo: a base fica fixa no template aprovado e o redirect leva ao boleto que o ERP devolver na hora. Ao usar o template, mapeie este botão para <code className="text-primary">{'{{pagina}}'}</code>.</p>
                         <p className="text-[11px] text-[#854F0B]">⚠️ Só troque a base se o seu domínio servir o pagamento. <b>Não use o link do SGP/boleto aqui</b>: a Meta congela a base no template, e se ela não bater exatamente com o início do link o cliente recebe um endereço quebrado. Link de outro site vai no <b>corpo</b> da mensagem, numa variável.</p>
                       </div>
                     )}
@@ -448,7 +448,7 @@ function TemplateModal({ template, contas, onClose, onSaved }: {
           </div>
         </div>
         <p className="mt-3 flex items-center gap-1 text-xs text-muted">
-          <ExternalLink size={11} /> A aprovação é da Meta — a Recorrai não controla o prazo nem o resultado.
+          <ExternalLink size={11} /> A aprovação é da Meta — o NX Cobranças não controla o prazo nem o resultado.
         </p>
       </div>
       {previa && <MessagePreview canal="WHATSAPP_CLOUD" texto={corpo} botoes={!editando && botoes.length ? botoesParaPreview(botoes) : undefined} onClose={() => setPrevia(false)} />}

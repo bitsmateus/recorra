@@ -80,7 +80,7 @@ export class PlatformAsaasService {
       valor: Number(inv.valorTotal),
       vencimento,
       metodo: 'PIX',
-      descricao: `Recorrai — assinatura ${inv.competencia}`,
+      descricao: `NX Cobranças — assinatura ${inv.competencia}`,
       externalRef: inv.id,
     });
     const paga = res.status === 'PAGA';

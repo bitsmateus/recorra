@@ -1,78 +1,263 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Títulos e logo (kit de marca). Servida do /public, sem depender do Google Fonts.
-   swap: o texto aparece na hora com Inter e troca quando a fonte carrega. */
-@font-face {
-  font-family: 'Unbounded';
-  src: url('/Unbounded-SemiBold.ttf') format('truetype');
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
+/* ============================================================
+   Tema "vidro + lima"
+   Canvas de fundo atmosférico fixo, cartões translúcidos com blur,
+   controles em cápsula e acento azul NX (#2C6BC8).
+   ============================================================ */
 
 :root {
   color-scheme: light;
-  --ink: #16233a; /* grafite (texto) */
-  --muted: #64748b;
-  --line: #e2e8f0;
-  --surface: #ffffff;
-  --canvas: #eef4f3; /* nuvem (fundo) */
-  --primary: #14857c;
-  --primary-tint: #e1f0ee;
-  --success-tint: #e4f4ea;
-  --warning-tint: #fcf0de;
-  --danger-tint: #fcebeb;
-  /* Séries do relatório de recuperação (validadas p/ daltonismo e contraste). */
-  --serie-regua: #0e8f84;
+  --bg: #eef2f7;
+  --ink: #14213a;
+  --muted: #566175;
+  --line: #1216141a;
+  --line-2: #1216142e;
+  --surface: #ffffff8f; /* vidro dos cartões */
+  --surface-solid: #f7f9fc;
+  --glass: #ffffff80;
+  --canvas: #1216140d; /* "poço" discreto: hovers, campos, faixas */
+  --field: #ffffff70;
+  --rim: #ffffffb8;
+  --blur: blur(22px) saturate(150%);
+  --shadow: inset 0 1px 0 #fffc, 0 24px 50px -32px #141e1466;
+  --shadow-pop: 0 24px 60px -18px #0f191459, 0 2px 6px #0f191414;
+
+  --accent: #2c6bc8;
+  --accent-hover: #2459a8;
+  --on-accent: #ffffff;
+  --primary: #2c6bc8;
+  --primary-tint: #2c6bc81f;
+  --lime: #5b8fe0;
+  --sky: #5aa6ec;
+  --coral: #f27d5f;
+  --good: #1f8a4c;
+  --bad: #b8401f;
+  --success-tint: #22a45d24;
+  --warning-tint: #f0a93b2e;
+  --danger-tint: #f27d5f2e;
+  --pill: #2c6bc8;
+  --on-pill: #ffffff;
+  --dock: #ffffff8c;
+
+  --serie-regua: #2c6bc8;
   --serie-manual: #7c5cd6;
-  --serie-campanha: #c26b12;
+  --serie-campanha: #f27d5f;
 }
 
-/* Tema escuro: ativado pela classe .dark no <html> (script anti-flash no layout raiz). */
 html.dark {
   color-scheme: dark;
-  --ink: #e6edf7;
-  --muted: #93a2b8;
-  --line: #27324a;
-  --surface: #15203a; /* cartões */
-  --canvas: #0e1626; /* fundo da página */
-  --primary: #34b3a9; /* teal mais claro para ler bem no escuro */
-  --primary-tint: #16332f;
-  --success-tint: #14301f;
-  --warning-tint: #33280f;
-  --danger-tint: #33191a;
-  --serie-regua: #1fa196;
-  --serie-manual: #8e73e3;
-  --serie-campanha: #c9762c;
+  --bg: #111513;
+  --ink: #f2f4f0;
+  --muted: #b4bab3;
+  --line: #ffffff1a;
+  --line-2: #ffffff2e;
+  --surface: #1a1e1dad;
+  --surface-solid: #1c201f;
+  --glass: #14171775;
+  --canvas: #ffffff0f;
+  --field: #ffffff0d;
+  --rim: #ffffff26;
+  --shadow: inset 0 1px 0 #ffffff1f, 0 30px 60px -30px #0009;
+  --shadow-pop: 0 24px 60px -18px #000000b3, 0 0 0 1px #ffffff1a;
+
+  --primary: #7faef5;
+  --accent: #3d7fe0;
+  --accent-hover: #2c6bc8;
+  --on-accent: #ffffff;
+  --primary-tint: #3d7fe029;
+  --lime: #7faef5;
+  --sky: #8cc4ff;
+  --coral: #ff9a7c;
+  --good: #b8e65a;
+  --bad: #ff9a7c;
+  --success-tint: #b8e65a26;
+  --warning-tint: #f0a93b26;
+  --danger-tint: #ff9a7c26;
+  --pill: #3d7fe0;
+  --on-pill: #f2f4f0;
+  --dock: #16191980;
+
+  --serie-regua: #7faef5;
+  --serie-manual: #a58cf0;
+  --serie-campanha: #ff9a7c;
 }
 
 html,
 body {
-  /* Evita rolagem horizontal acidental da página inteira no celular */
   overflow-x: hidden;
 }
 
 body {
-  background: var(--canvas);
+  background: var(--bg);
   color: var(--ink);
-  font-feature-settings: 'tnum' on; /* números tabulares em valores */
+  font-feature-settings: 'tnum' on;
   -webkit-text-size-adjust: 100%;
+  accent-color: var(--accent);
+}
+
+/* ---------- Fundo atmosférico (desfocado, com deriva lenta) ---------- */
+.backdrop {
+  position: fixed;
+  inset: -8%;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    radial-gradient(55% 45% at 18% 8%, #cfdcf2 0%, transparent 70%),
+    radial-gradient(45% 40% at 78% 30%, #dde6f5 0%, transparent 70%),
+    radial-gradient(60% 50% at 40% 70%, #e6ecf5 0%, transparent 70%),
+    radial-gradient(70% 55% at 85% 100%, #d6e2f4 0%, transparent 70%),
+    linear-gradient(180deg, #e4ebf6 0%, #eef2f7 55%, #e9eef6 100%);
+  filter: blur(30px);
+  animation: deriva 48s ease-in-out infinite alternate;
+}
+html.dark .backdrop {
+  background:
+    radial-gradient(55% 45% at 18% 6%, #4a5866 0%, transparent 70%),
+    radial-gradient(40% 35% at 80% 28%, #4b3f3b 0%, transparent 70%),
+    radial-gradient(55% 45% at 45% 62%, #3a2a24 0%, transparent 70%),
+    radial-gradient(70% 55% at 80% 100%, #2b1e18 0%, transparent 70%),
+    linear-gradient(180deg, #2b3640 0%, #1e1f1f 50%, #121514 100%);
+}
+.backdrop-wash {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(180deg, #f4f7fb70, #f4f7fb40 45%, #eef2f880);
+}
+html.dark .backdrop-wash {
+  background: linear-gradient(180deg, #080b0a40, #080b0a30 45%, #080b0a70);
+}
+@keyframes deriva {
+  from { transform: translate3d(0, 0, 0) scale(1.02); }
+  to { transform: translate3d(-2.5%, 1.5%, 0) scale(1.08); }
+}
+
+/* ---------- Vidro ---------- */
+.glass,
+.bg-surface {
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+}
+.glass {
+  background: var(--glass);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+/* Cartões: vidro com filete claro e sombra difusa */
+.bg-surface.rounded-lg,
+.bg-surface.rounded-xl {
+  box-shadow: var(--shadow);
+}
+/* Modais e menus flutuantes ficam mais opacos para leitura */
+.fixed .bg-surface,
+.absolute.bg-surface {
+  background-color: var(--surface-solid);
+  box-shadow: var(--shadow-pop);
+}
+/* Overlays de modal ganham desfoque */
+.bg-black\/40 {
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+/* ---------- Acento (botões primários em azul NX com texto branco) ---------- */
+.bg-primary,
+.hover\:bg-primary:hover {
+  background-color: var(--accent);
+}
+.bg-primary,
+.bg-primary.text-white,
+.bg-primary .text-white,
+.hover\:bg-primary:hover,
+.hover\:bg-primary.hover\:text-white:hover {
+  color: var(--on-accent);
+}
+.bg-primary.hover\:bg-primary-hover:hover {
+  background-color: var(--accent-hover);
+}
+.border-primary {
+  border-color: var(--accent);
+}
+
+/* ---------- Controles em cápsula ---------- */
+button.rounded:is(.py-1, .py-1\.5, .py-2, .py-2\.5, .p-1, .p-1\.5, .p-2),
+a.rounded:is(.py-1, .py-1\.5, .py-2, .py-2\.5),
+button.rounded-lg:is(.py-1, .py-1\.5, .py-2, .py-2\.5, .p-1, .p-1\.5, .p-2) {
+  border-radius: 999px;
+}
+button {
+  transition-timing-function: cubic-bezier(.2, .8, .2, 1);
+}
+
+/* Campos: fundo discreto e foco em lima */
+:where(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']), select, textarea) {
+  background-color: var(--field);
+  color: var(--ink);
+}
+:where(input, select, textarea):focus {
+  outline: none;
+  box-shadow: 0 0 0 3px #2c6bc833;
+}
+select option {
+  background: var(--surface-solid);
+  color: var(--ink);
+}
+::placeholder {
+  color: var(--muted);
+  opacity: 0.75;
+}
+
+/* Tabelas: cabeçalho discreto */
+thead th {
+  font-weight: 600;
+}
+
+/* Barra de rolagem fina */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-2) transparent;
 }
 
 .tabular {
   font-variant-numeric: tabular-nums;
 }
 
-/* Rolagem horizontal suave (momentum) para tabelas largas no celular */
 .overflow-x-auto {
   -webkit-overflow-scrolling: touch;
 }
 
-/* No mobile, os campos de formulário ganham fonte de 16px para o iOS
-   não dar zoom automático ao focar o input. */
+/* Entrada suave dos cartões */
+@keyframes surgir {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.surgir {
+  animation: surgir 0.6s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop,
+  .surgir {
+    animation: none;
+  }
+}
+
+@media print {
+  .backdrop,
+  .backdrop-wash {
+    display: none;
+  }
+  .bg-surface {
+    backdrop-filter: none;
+    box-shadow: none !important;
+  }
+}
+
 @media (max-width: 640px) {
   input,
   select,

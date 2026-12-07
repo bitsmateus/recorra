@@ -119,11 +119,11 @@ function AgingCard({ titulo, grupo, cor }: { titulo: string; grupo?: AgingGrupo;
 /** Barra empilhada de um canal: entregues / enviados sem confirmação / falhas / fila. */
 function BarraCanal({ c }: { c: CanalLinha }) {
   const partes = [
-    { n: c.entregues, cor: '#14857C', nome: 'entregues' },
-    { n: c.enviados - c.entregues, cor: '#7CC5BE', nome: 'enviados' },
+    { n: c.entregues, cor: '#2C6BC8', nome: 'entregues' },
+    { n: c.enviados - c.entregues, cor: '#8FB4EA', nome: 'enviados' },
     { n: c.falhas, cor: '#EF4444', nome: 'falhas' },
     { n: c.fila, cor: '#F0A93B', nome: 'na fila' },
-    { n: c.ignorados, cor: '#CBD5E1', nome: 'ignorados' },
+    { n: c.ignorados, cor: '#7A817C', nome: 'ignorados' },
   ].filter((p) => p.n > 0);
 
   return (
@@ -186,7 +186,7 @@ function CanaisCard({ dados, rotulo }: { dados: Canais | null; rotulo: string })
           </div>
 
           <div className="mt-4 flex flex-wrap gap-3 border-t border-line pt-3 text-[10px] text-muted">
-            {[['#14857C', 'Entregues'], ['#7CC5BE', 'Enviados'], ['#EF4444', 'Falhas'], ['#F0A93B', 'Na fila'], ['#CBD5E1', 'Ignorados']].map(([cor, nome]) => (
+            {[['#2C6BC8', 'Entregues'], ['#8FB4EA', 'Enviados'], ['#EF4444', 'Falhas'], ['#F0A93B', 'Na fila'], ['#7A817C', 'Ignorados']].map(([cor, nome]) => (
               <span key={nome} className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: cor }} /> {nome}</span>
             ))}
           </div>
@@ -233,13 +233,13 @@ function SerieChart({ serie, meses, onMeses }: { serie: SerieMes[]; meses: numbe
           <p className="py-16 text-center text-sm text-muted">Carregando...</p>
         ) : (
           <svg viewBox={`0 0 ${w} ${h}`} className="h-52 w-full min-w-[420px]">
-            <path d={area} fill="#14857C" opacity={0.08} />
+            <path d={area} fill="#2C6BC8" opacity={0.08} />
             <path d={linha('previsto')} fill="none" stroke="#7C3AED" strokeWidth={2} strokeDasharray="4 4" />
-            <path d={linha('recebido')} fill="none" stroke="#14857C" strokeWidth={2.5} />
+            <path d={linha('recebido')} fill="none" stroke="#2C6BC8" strokeWidth={2.5} />
             {serie.map((s, i) => (
               <g key={s.mes}>
                 <title>{`${s.label}: ${brl(s.recebido)} recebido de ${brl(s.previsto)} previsto`}</title>
-                <circle cx={x(i)} cy={y(s.recebido)} r={serie.length > 12 ? 2 : 3.5} fill="#14857C" />
+                <circle cx={x(i)} cy={y(s.recebido)} r={serie.length > 12 ? 2 : 3.5} fill="#2C6BC8" />
                 {i % passo === 0 && <text x={x(i)} y={h - pad + 16} textAnchor="middle" className="fill-muted text-[10px]">{s.label}</text>}
               </g>
             ))}
@@ -363,7 +363,7 @@ function DashboardGeral() {
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             <Metric label="Inadimplência" value={brl(data.inadimplencia.valor)} accent="#EF4444" />
             <Metric label="Recuperado no período" value={brl(data.recuperadoMes.valor)} accent="#0F6E56" />
-            <Metric label="Taxa de recuperação" value={`${data.taxaRecuperacao}%`} accent="#14857C" />
+            <Metric label="Taxa de recuperação" value={`${data.taxaRecuperacao}%`} accent="#2C6BC8" />
             <Metric label="Disparos no período" value={num(data.disparosMes)} />
           </div>
           <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-4">
@@ -374,7 +374,7 @@ function DashboardGeral() {
           </div>
 
           <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <AgingCard titulo="Contas a receber em aberto" grupo={aging?.emAberto} cor="#14857C" />
+            <AgingCard titulo="Contas a receber em aberto" grupo={aging?.emAberto} cor="var(--primary)" />
             <AgingCard titulo="Contas a receber vencidas" grupo={aging?.vencidas} cor="#EF4444" />
           </div>
 

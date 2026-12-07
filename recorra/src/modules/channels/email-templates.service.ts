@@ -51,7 +51,7 @@ export class EmailTemplatesService {
     }
     const logoUrl = (dto.logoUrl ?? '').trim();
     if (logoUrl && !/^https?:\/\//i.test(logoUrl)) {
-      throw new BadRequestException('A logo precisa ser uma URL pública (http/https) — o e-mail é aberto fora da Recorrai.');
+      throw new BadRequestException('A logo precisa ser uma URL pública (http/https) — o e-mail é aberto fora do NX Cobranças.');
     }
     const marca: EmailMarca = {
       empresa: (dto.empresa ?? '').trim() || undefined,

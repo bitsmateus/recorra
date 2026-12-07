@@ -1,21 +1,32 @@
-/* eslint-disable @next/next/no-img-element */
-// Artes oficiais do kit de marca (public/README.txt). São SVG com o texto já em
-// contornos, então não dependem da fonte Unbounded estar carregada.
+// Marca NX Cobranças: símbolo "NX" azul (vetorizado a partir da arte oficial)
+// + palavra "COBRANÇAS" em texto, que acompanha a cor do tema (claro/escuro).
 
-/** Proporção da logo horizontal (viewBox 696.2 x 119.5). */
-const RATIO = 696.2 / 119.5;
+export const NX_AZUL = '#2C6BC8';
 
-/** Símbolo sozinho: quadrado teal com o sino. Bom para avatar e espaço curto. */
-export function LogoMark({ size = 32 }: { size?: number }) {
-  return <img src="/recorrai-icon.svg" alt="" aria-hidden="true" width={size} height={size} className="shrink-0" />;
+/** Só o símbolo "NX". `size` é a ALTURA. */
+export function LogoMark({ size = 32, cor = NX_AZUL }: { size?: number; cor?: string }) {
+  return (
+    <svg viewBox="0 0 370 140" height={size} width={(size * 370) / 140} aria-hidden="true" className="shrink-0" fill={cor}>
+      <path d="M5 135V24Q5 2 27 2Q36 2 44 10L125 92V2H162V114Q162 137 140 137Q130 137 122 129L45 52V135Z" />
+      <path d="M173 2H227L365 135H308Z" />
+      <path d="M308 2H365L225 135H168Z" />
+    </svg>
+  );
 }
 
 /**
- * Logo completa (símbolo + "Recorrai").
- * `size` é a ALTURA; a largura acompanha a proporção (~5.8x).
- * Use `variant="white"` sobre fundo escuro.
+ * Logo completa: símbolo NX + "COBRANÇAS".
+ * `size` é a altura do símbolo. `variant` mantido por compatibilidade:
+ * 'white' força o texto branco (sobre fundo escuro).
  */
-export function Logo({ size = 32, variant = 'color' }: { size?: number; variant?: 'color' | 'white' }) {
-  const src = variant === 'white' ? '/recorrai-logo-horizontal-white.svg' : '/recorrai-logo-horizontal.svg';
-  return <img src={src} alt="Recorrai" width={Math.round(size * RATIO)} height={size} className="shrink-0" />;
+export function Logo({ size = 32, variant = 'auto' }: { size?: number; variant?: 'auto' | 'color' | 'white' }) {
+  const corTexto = variant === 'white' ? 'text-white' : 'text-ink';
+  return (
+    <span role="img" aria-label="NX Cobranças" className="inline-flex shrink-0 items-center" style={{ gap: size * 0.28 }}>
+      <LogoMark size={size} />
+      <span className={`font-sans font-extrabold uppercase leading-none ${corTexto}`} style={{ fontSize: size * 0.62, letterSpacing: '0.06em' }}>
+        Cobranças
+      </span>
+    </span>
+  );
 }

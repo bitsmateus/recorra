@@ -92,7 +92,7 @@ function Cartao({ label, valor, accent, ativo, onClick }: { label: string; valor
       className={`rounded-lg bg-surface p-4 text-left shadow-sm ring-1 transition hover:ring-primary/50 ${ativo ? 'ring-2 ring-primary' : 'ring-line'}`}
     >
       <div className="flex items-center gap-1.5 text-xs text-muted">{label}{ativo && <X size={12} />}</div>
-      <div className="tabular mt-1 text-2xl font-semibold" style={{ color: accent || '#16233A' }}>{valor.toLocaleString('pt-BR')}</div>
+      <div className="tabular mt-1 text-2xl font-semibold" style={{ color: accent || 'var(--ink)' }}>{valor.toLocaleString('pt-BR')}</div>
     </button>
   );
 }

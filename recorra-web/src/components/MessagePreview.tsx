@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { X, Check, ExternalLink, Mail, MessageCircle, Phone, CornerUpLeft } from 'lucide-react';
-import { LogoMark } from '@/components/Logo';
+
 import { api } from '@/lib/api';
 
 // Substitui variáveis {{...}} por valores de exemplo, para pré-visualização.
@@ -15,8 +15,8 @@ const EXEMPLOS: Record<string, string> = {
   billing_days_until_due_date: '3',
   company_name: 'Sua Empresa',
   pix: '00020126...br.gov.bcb.pix',
-  link: 'https://pag.recorra.app/f/abc123',
-  billing_url: 'https://pag.recorra.app/f/abc123',
+  link: 'https://appapi.recorrai.com.br/pay/abc123',
+  billing_url: 'https://appapi.recorrai.com.br/pay/abc123',
   contrato: 'CT-1234',
 };
 
@@ -94,7 +94,7 @@ export function MessagePreview({ canal, texto, assunto, empresa = 'Sua Empresa',
         {tipo === 'whatsapp' && (
           <div className="rounded-xl bg-[#E5DDD5] p-3">
             <div className="mb-2 flex items-center gap-2 rounded-lg bg-surface px-3 py-2">
-              <LogoMark size={26} />
+              {/* eslint-disable-next-line @next/next/no-img-element */}<img src="/nx-favicon.svg" alt="" width={26} height={26} className="shrink-0 rounded-full" />
               <div className="leading-tight">
                 <div className="flex items-center gap-1 text-sm font-semibold text-ink">{empresa} <Check size={13} className="text-primary" /></div>
                 <div className="text-[11px] text-muted">Conta comercial</div>

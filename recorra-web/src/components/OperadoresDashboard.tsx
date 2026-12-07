@@ -177,7 +177,7 @@ export function OperadoresDashboard({ query, rotulo }: { query: string; rotulo: 
           </table>
         </div>
         <p className="mt-2 text-[11px] text-muted">
-          <b>Atendidos</b> = conversas da pessoa no chat do NX (uma por atendimento por dia) + conversas que ela respondeu na caixa de entrada do Recorrai.
+          <b>Atendidos</b> = conversas da pessoa no chat do NX (uma por atendimento por dia) + conversas que ela respondeu na caixa de entrada do NX Cobranças.
           <b> Cliente respondeu</b> = clientes dela que responderam e caíram na fila dela. Dependem do webhook do chat NX ligado em Canais.
         </p>
       </div>

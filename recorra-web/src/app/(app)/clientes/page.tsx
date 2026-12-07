@@ -474,7 +474,7 @@ function ImportGatewayModal({ gateways, onClose, onDone }: { gateways: Gateway[]
           <h2 className="text-lg font-semibold text-ink">Importar de gateway</h2>
           <button onClick={onClose} className="rounded p-1 text-muted hover:bg-canvas"><X size={18} /></button>
         </div>
-        <p className="mb-3 text-sm text-muted">Puxa clientes e cobranças existentes do gateway escolhido para o Recorrai (deduplica por CPF/CNPJ).</p>
+        <p className="mb-3 text-sm text-muted">Puxa clientes e cobranças existentes do gateway escolhido para o NX Cobranças (deduplica por CPF/CNPJ).</p>
         <label className="block text-sm"><span className="mb-1 block text-xs text-muted">Gateway de origem</span>
           <select value={accountId} onChange={(e) => setAccountId(e.target.value)} className="w-full rounded border border-line px-3 py-2 outline-none focus:border-primary">
             {gateways.map((g) => <option key={g.id} value={g.id}>{g.apelido || g.provider}{g.ambiente ? ` · ${g.ambiente}` : ''}</option>)}

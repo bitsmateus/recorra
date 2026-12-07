@@ -235,7 +235,7 @@ function SenhaModal({ user, onClose, onSaved }: { user: User; onClose: () => voi
 
 /**
  * Vínculo com o NX: ID do usuário lá (a conversa dele no chat vira contato manual
- * dele no Recorrai) e fila pessoal (respostas dos clientes de quem ele é responsável).
+ * dele no NX Cobranças) e fila pessoal (respostas dos clientes de quem ele é responsável).
  */
 function VinculoNx({ u, onErro }: { u: User; onErro: (m: string) => void }) {
   const [userId, setUserId] = useState(u.nxUserId ? String(u.nxUserId) : '');

@@ -2,16 +2,13 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Recorrai — Cobrança e notificação inteligente',
+  title: 'NX Cobranças — Cobrança e notificação inteligente',
   description: 'Régua de cobrança e recuperação de recebíveis multi-nicho.',
-  applicationName: 'Recorrai',
+  applicationName: 'NX Cobranças',
   icons: {
     icon: [
-      { url: '/recorrai-favicon.svg', type: 'image/svg+xml' },
-      { url: '/favicon-32.png', sizes: '32x32', type: 'image/png' },
-      { url: '/favicon-16.png', sizes: '16x16', type: 'image/png' },
+      { url: '/nx-favicon.svg', type: 'image/svg+xml' },
     ],
-    apple: [{ url: '/apple-touch-icon-180.png', sizes: '180x180' }],
   },
 };
 
@@ -19,22 +16,26 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
-  themeColor: '#14857C',
+  themeColor: '#2C6BC8',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" suppressHydrationWarning>
       <head>
-        {/* O padrão da plataforma é sempre claro. O escuro só é aplicado quando
-            o próprio cliente já o selecionou e essa escolha foi salva. */}
+        {/* O padrão é sempre o tema claro. O escuro só é aplicado quando o
+            próprio usuário o selecionou e a escolha foi salva. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var d=localStorage.getItem('recorra_tema')==='dark';document.documentElement.classList.toggle('dark',d);}catch(e){document.documentElement.classList.remove('dark');}})();`,
+            __html: `(function(){try{var t=localStorage.getItem('recorra_tema');document.documentElement.classList.toggle('dark',t==='dark');}catch(e){document.documentElement.classList.remove('dark');}})();`,
           }}
         />
       </head>
-      <body className="font-sans antialiased">{children}</body>
+      <body className="font-sans antialiased">
+        <div className="backdrop" aria-hidden="true" />
+        <div className="backdrop-wash" aria-hidden="true" />
+        {children}
+      </body>
     </html>
   );
 }

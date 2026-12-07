@@ -267,7 +267,7 @@ export default function CobrancasPage() {
     const r = await api<{ excluidas: number; total: number }>('/cobrancas/excluir-lote', { method: 'POST', body: { invoiceIds: [...selecionados] } }).catch(() => null);
     setSelecionados(new Set());
     setConfirmarLote(false);
-    setMsg(r ? `✓ ${r.excluidas} cobrança(s) excluída(s) do Recorrai.` : 'Erro ao excluir.');
+    setMsg(r ? `✓ ${r.excluidas} cobrança(s) excluída(s) do NX Cobranças.` : 'Erro ao excluir.');
     load();
   }
 
@@ -621,14 +621,14 @@ export default function CobrancasPage() {
         <ConfirmDialog
           titulo={`Excluir ${selecionados.size} cobrança(s)`}
           danger
-          confirmLabel={`Excluir ${selecionados.size} do Recorrai`}
+          confirmLabel={`Excluir ${selecionados.size} do NX Cobranças`}
           mensagem={
             <>
               <p>Isto remove <b className="text-ink">{selecionados.size}</b> cobrança(s) daqui (total <b className="text-ink">{dinheiro(valorSelecionado)}</b>). <b className="text-ink">Não dá para desfazer.</b></p>
               <p className="mt-2 rounded bg-canvas px-3 py-2 text-xs">
                 {geradasSelecionadas > 0
                   ? <>🔒 Por segurança, as <b>{geradasSelecionadas}</b> já geradas <b>continuam ativas no gateway</b> — a exclusão em massa nunca cancela lá. Para cancelar no gateway, faça uma a uma pelo botão de excluir da linha.</>
-                  : <>Nenhuma foi gerada no gateway, então só existem aqui no Recorrai.</>}
+                  : <>Nenhuma foi gerada no gateway, então só existem aqui no NX Cobranças.</>}
               </p>
             </>
           }
@@ -845,10 +845,10 @@ function ExcluirModal({ inv, onClose, onEscolha }: { inv: Invoice; onClose: () =
 
         {modo === 'menu' && (
           <>
-            {!gerada && <p className="mb-3 rounded bg-canvas px-3 py-2 text-xs text-muted">Esta cobrança ainda não foi gerada no gateway, então só existe no Recorrai.</p>}
+            {!gerada && <p className="mb-3 rounded bg-canvas px-3 py-2 text-xs text-muted">Esta cobrança ainda não foi gerada no gateway, então só existe no NX Cobranças.</p>}
             <div className="space-y-2">
               <button onClick={() => onEscolha('recorra')} className="w-full rounded border border-line p-3 text-left hover:border-primary hover:bg-canvas">
-                <div className="text-sm font-medium text-ink">Excluir só no Recorrai</div>
+                <div className="text-sm font-medium text-ink">Excluir só no NX Cobranças</div>
                 <div className="text-xs text-muted">Remove o registro daqui. {gerada ? 'A cobrança continua ativa no gateway (dá para reimportar depois).' : ''}</div>
               </button>
               {gerada && (
@@ -1097,7 +1097,7 @@ function EditarModal({ inv, onClose, onSaved }: { inv: Invoice; onClose: () => v
             </select>
           </label>
         </div>
-        {inv.externalId && <p className="mt-3 text-xs text-warning">Esta cobrança já foi emitida no gateway. Alterar valor/vencimento aqui não altera a cobrança no gateway — só o registro no Recorrai.</p>}
+        {inv.externalId && <p className="mt-3 text-xs text-warning">Esta cobrança já foi emitida no gateway. Alterar valor/vencimento aqui não altera a cobrança no gateway — só o registro no NX Cobranças.</p>}
         {msg && <p className="mt-2 text-sm text-danger">{msg}</p>}
         <div className="mt-5 flex justify-end gap-2">
           <button onClick={onClose} className="rounded border border-line px-4 py-2 text-sm hover:bg-canvas">Cancelar</button>

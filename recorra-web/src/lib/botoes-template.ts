@@ -10,7 +10,7 @@
  * Tokens que rendem uma URL inteira (do ERP/gateway). Num botão de URL a Meta só
  * aceita o SUFIXO da base fixa aprovada no template, então esses tokens sempre
  * fazem a Meta recusar o envio. O certo é {{pagina}}, que rende só o token
- * assinado da página de pagamento da Recorrai.
+ * assinado da página de pagamento do NX Cobranças.
  */
 const TOKENS_URL_INTEIRA = /^\{\{\s*(link|linkpagamento|pagamento|boleto)\s*\}\}$/i;
 
@@ -22,10 +22,10 @@ const TOKENS_URL_INTEIRA = /^\{\{\s*(link|linkpagamento|pagamento|boleto)\s*\}\}
 const TOKENS_LONGOS = /^\{\{\s*(pix|link|linkpagamento|pagamento|boleto|pagina)\s*\}\}$/i;
 
 export const ERRO_BOTAO_URL =
-  'O botão de link não aceita "Link de pagamento"/"Boleto": o WhatsApp só deixa completar o final de um domínio fixo aprovado no template, e a URL do ERP é de outro domínio — a Meta recusaria o envio. Escolha "Página de pagamento (Recorrai)" no botão, ou use {{link}} no texto da mensagem.';
+  'O botão de link não aceita "Link de pagamento"/"Boleto": o WhatsApp só deixa completar o final de um domínio fixo aprovado no template, e a URL do ERP é de outro domínio — a Meta recusaria o envio. Escolha "Página de pagamento (NX Cobranças)" no botão, ou use {{link}} no texto da mensagem.';
 
 export const ERRO_BOTAO_COPY =
-  'O botão "Copiar código da oferta" é o cupom da Meta e só carrega um código curto — o Pix copia-e-cola não cabe, e a Meta recusa o envio. Para mandar o Pix: use o botão de link com "Página de pagamento (Recorrai)", que já mostra o QR Code e o botão de copiar, e/ou coloque {{pix}} no texto da mensagem. O ideal é um template sem este botão.';
+  'O botão "Copiar código da oferta" é o cupom da Meta e só carrega um código curto — o Pix copia-e-cola não cabe, e a Meta recusa o envio. Para mandar o Pix: use o botão de link com "Página de pagamento (NX Cobranças)", que já mostra o QR Code e o botão de copiar, e/ou coloque {{pix}} no texto da mensagem. O ideal é um template sem este botão.';
 
 type SubTipo = 'url' | 'copy_code';
 

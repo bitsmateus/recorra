@@ -35,8 +35,8 @@ export class MailService {
     const link = `${env.FRONTEND_URL}/verificar-email?token=${token}`;
     await this.send(
       to,
-      'Confirme seu e-mail — Recorrai',
-      `<p>Bem-vindo ao Recorrai!</p><p>Confirme seu e-mail: <a href="${link}">${link}</a></p>`,
+      'Confirme seu e-mail — NX Cobranças',
+      `<p>Bem-vindo ao NX Cobranças!</p><p>Confirme seu e-mail: <a href="${link}">${link}</a></p>`,
     );
   }
 
@@ -44,8 +44,8 @@ export class MailService {
     const link = `${env.FRONTEND_URL}/redefinir-senha?token=${token}`;
     await this.send(
       to,
-      'Redefinir senha — Recorrai',
-      `<p>Recebemos um pedido para redefinir sua senha do Recorrai.</p><p>Clique para criar uma nova senha (válido por 1 hora): <a href="${link}">${link}</a></p><p>Se não foi você, ignore este e-mail.</p>`,
+      'Redefinir senha — NX Cobranças',
+      `<p>Recebemos um pedido para redefinir sua senha do NX Cobranças.</p><p>Clique para criar uma nova senha (válido por 1 hora): <a href="${link}">${link}</a></p><p>Se não foi você, ignore este e-mail.</p>`,
     );
   }
 

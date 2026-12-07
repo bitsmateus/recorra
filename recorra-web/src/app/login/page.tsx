@@ -33,12 +33,12 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
-      <div className="w-full max-w-sm rounded-lg border border-line bg-surface p-8 shadow-sm">
+    <div className="flex min-h-screen items-center justify-center px-4">
+      <div className="surgir w-full max-w-sm rounded-xl border border-line bg-surface p-9">
         <div className="mb-6 flex justify-center">
           <Logo size={40} />
         </div>
-        <h1 className="mb-1 text-center text-lg font-semibold text-ink">Entrar</h1>
+        <h1 className="mb-1 text-center text-3xl font-semibold tracking-tight text-ink">Entrar</h1>
         <p className="mb-6 text-center text-sm text-muted">Acesse o painel da sua empresa</p>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -48,7 +48,7 @@ export default function LoginPage() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded border border-line px-3 py-2 text-sm outline-none focus:border-primary"
+              className="w-full rounded-full border border-line px-4 py-2.5 text-sm outline-none focus:border-primary"
               required
             />
           </div>
@@ -58,7 +58,7 @@ export default function LoginPage() {
               type="password"
               value={senha}
               onChange={(e) => setSenha(e.target.value)}
-              className="w-full rounded border border-line px-3 py-2 text-sm outline-none focus:border-primary"
+              className="w-full rounded-full border border-line px-4 py-2.5 text-sm outline-none focus:border-primary"
               required
             />
           </div>
@@ -69,7 +69,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded bg-primary py-2.5 text-sm font-medium text-white transition hover:bg-primary-hover disabled:opacity-60"
+            className="w-full rounded-full bg-primary py-3 text-sm font-semibold text-white transition hover:bg-primary-hover hover:scale-[1.01] disabled:opacity-60"
           >
             {loading ? 'Entrando...' : 'Entrar'}
           </button>

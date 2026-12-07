@@ -57,14 +57,14 @@ const canalLabel: Record<string, string> = {
 
 function corDaColuna(key: string): string {
   if (key === 'aguardando' || key === 'sem-coluna') return '#9aa8a3';
-  if (key.startsWith('col:')) return '#14857C';
+  if (key.startsWith('col:')) return '#2C6BC8';
   if (key === 'falharam') return '#C8392F';
   if (key === 'encerradas') return '#12925b';
   if (key === 'sem-contato') return '#C88A2E';
   if (key.startsWith('step:')) {
     const o = Number(key.slice(5));
     if (o < 0) return '#7C3AED';
-    if (o === 0) return '#14857C';
+    if (o === 0) return '#2C6BC8';
     return '#E07A2C';
   }
   return '#9aa8a3';
