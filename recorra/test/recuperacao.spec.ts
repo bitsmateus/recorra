@@ -1,4 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+// env dummy só para o import do dispatches.controller (que carrega @/config/env) passar no CI, sem .env.
+vi.hoisted(() => {
+  process.env.DATABASE_URL ||= 'postgresql://test:test@localhost:5432/test';
+  process.env.REDIS_URL ||= 'redis://localhost:6379';
+  process.env.JWT_SECRET ||= 'recuperacao-test-secret-32-bytes-xxxxx';
+  process.env.ENCRYPTION_KEY ||= 'recuperacao-test-key-32-bytes-xxxxxxxx';
+});
 import { atribuir, diasDeAtraso, ultimoContato, Contato } from '@/modules/recuperacao/atribuicao';
 import { distribuir } from '@/modules/recuperacao/distribuicao';
 import { montarRelatorio } from '@/modules/recuperacao/relatorio';
