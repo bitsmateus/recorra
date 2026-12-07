@@ -5,6 +5,8 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ChevronLeft, ChevronRight, ChevronsLeft, Download, Filter, HelpCircle, Loader2, Mail, MessageCircle, MessageSquare, Smartphone, X } from 'lucide-react';
 import { api, getToken } from '@/lib/api';
 import { PageTitle } from '@/components/ui';
+import { mascaraTelefone, canalNome } from '@/lib/format';
+import { CampoData } from '@/components/ui';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api';
 
@@ -23,9 +25,9 @@ interface Lista { rows: Row[]; pageSize: number; nextCursor: string | null; tota
 interface Resumo { enviados: number; entregues: number; falhas: number; fila: number; ignorados: number; total: number }
 
 const statusColor: Record<string, string> = {
-  FILA: 'bg-warning-tint text-[#854F0B]', ENVIADO: 'bg-success-tint text-[#0F6E56]',
-  ENTREGUE: 'bg-success-tint text-[#0F6E56]', LIDO: 'bg-primary-tint text-primary',
-  FALHA: 'bg-danger-tint text-[#A32D2D]', IGNORADO: 'bg-canvas text-muted',
+  FILA: 'bg-warning-tint text-warn', ENVIADO: 'bg-success-tint text-success',
+  ENTREGUE: 'bg-success-tint text-success', LIDO: 'bg-primary-tint text-primary',
+  FALHA: 'bg-danger-tint text-danger', IGNORADO: 'bg-canvas text-muted',
 };
 const tipoDeCanal = (c: string) => (c.startsWith('WHATSAPP') ? 'WHATSAPP' : c);
 const canalIcon: Record<string, typeof MessageCircle> = { WHATSAPP: MessageCircle, EMAIL: Mail, SMS: Smartphone };
@@ -250,10 +252,10 @@ function DisparosConteudo() {
 
       {resumo && (
         <div className="mb-4 grid grid-cols-2 gap-4 md:grid-cols-4">
-          <Cartao label="Enviados" valor={resumo.enviados} accent="#0F6E56" ativo={status === 'SUCESSO'} onClick={() => alternarStatus('SUCESSO')} />
+          <Cartao label="Enviados" valor={resumo.enviados} accent="var(--good)" ativo={status === 'SUCESSO'} onClick={() => alternarStatus('SUCESSO')} />
           <Cartao label="Entregues" valor={resumo.entregues} ativo={status === 'ENTREGUE'} onClick={() => alternarStatus('ENTREGUE')} />
           <Cartao label="Falhas" valor={resumo.falhas} accent={resumo.falhas > 0 ? '#EF4444' : undefined} ativo={status === 'FALHA'} onClick={() => alternarStatus('FALHA')} />
-          <Cartao label="Na fila" valor={resumo.fila} accent="#F0A93B" ativo={status === 'FILA'} onClick={() => alternarStatus('FILA')} />
+          <Cartao label="Na fila" valor={resumo.fila} accent="var(--warn-text)" ativo={status === 'FILA'} onClick={() => alternarStatus('FILA')} />
         </div>
       )}
 
@@ -274,7 +276,7 @@ function DisparosConteudo() {
             {filtrosAtivos > 0 && <button onClick={limparFiltros} className="flex items-center gap-1 rounded-md border border-danger/40 bg-danger-tint px-3 py-1 text-xs font-medium text-danger hover:bg-danger hover:text-white"><X size={13} /> Limpar</button>}
           </span>
         </div>
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-4 lg:grid-cols-5">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 [&_select]:min-w-0 [&_select]:w-full [&_select]:truncate">
           <input placeholder="Cliente / telefone" value={busca} onChange={(e) => setBusca(e.target.value)} className="rounded border border-line px-3 py-2 text-sm outline-none focus:border-primary lg:col-span-2" />
           <select value={origem} onChange={(e) => setParam({ origem: e.target.value || null })} className="rounded border border-line px-3 py-2 text-sm outline-none focus:border-primary"><option value="">Origem: todas</option><option value="REGUA">Automático (régua)</option><option value="MANUAL">Manual (operador)</option><option value="CAMPANHA">Campanha</option><option value="CONFIRMACAO">Confirmação de pagamento</option></select>
           <select value={operadorId} onChange={(e) => setParam({ operador: e.target.value || null })} className="rounded border border-line px-3 py-2 text-sm outline-none focus:border-primary"><option value="">Enviado por: todos</option>{operadores.map((o) => <option key={o.id} value={o.id}>{o.nome}</option>)}</select>
@@ -283,8 +285,8 @@ function DisparosConteudo() {
           <select value={tipoCanal} onChange={(e) => setParam({ tipo: e.target.value || null })} className="rounded border border-line px-3 py-2 text-sm outline-none focus:border-primary"><option value="">Tipo: todos</option><option value="WHATSAPP">WhatsApp</option><option value="EMAIL">E-mail</option><option value="SMS">SMS</option></select>
           <select value={channelAccountId} onChange={(e) => setParam({ canal: e.target.value || null })} className="rounded border border-line px-3 py-2 text-sm outline-none focus:border-primary"><option value="">Canal: todos</option>{canais.map((c) => <option key={c.id} value={c.id}>{c.apelido}</option>)}</select>
           <select value={status} onChange={(e) => setParam({ status: e.target.value || null })} className="rounded border border-line px-3 py-2 text-sm outline-none focus:border-primary"><option value="">Status: todos</option><option value="SUCESSO">Enviados (todos)</option><option value="ENVIADO">Enviado</option><option value="ENTREGUE">Entregue</option><option value="LIDO">Lido</option><option value="FALHA">Falha</option><option value="FILA">Na fila</option><option value="IGNORADO">Ignorado</option></select>
-          <input type="date" title="De" value={de} onChange={(e) => setParam({ periodo: 'custom', de: e.target.value || null, ate: ate || null })} className="rounded border border-line px-3 py-2 text-sm outline-none focus:border-primary" />
-          <input type="date" title="Até" value={ate} onChange={(e) => setParam({ periodo: 'custom', de: de || null, ate: e.target.value || null })} className="rounded border border-line px-3 py-2 text-sm outline-none focus:border-primary" />
+          <div className="flex gap-2 sm:col-span-2"><CampoData rotulo="De" value={de} onChange={(v) => setParam({ periodo: 'custom', de: v || null, ate: ate || null })} />
+          <CampoData rotulo="Até" value={ate} onChange={(v) => setParam({ periodo: 'custom', de: de || null, ate: v || null })} /></div>
         </div>
       </div>
 
@@ -307,20 +309,20 @@ function DisparosConteudo() {
               const Icon = canalIcon[tipo] || MessageCircle;
               return (
                 <tr key={d.id} className="border-b border-line last:border-0 hover:bg-canvas/50">
-                  <td className="px-4 py-3"><div className="font-medium text-ink">{d.cliente || '—'}</div>{d.telefone && <div className="text-xs text-muted">{d.telefone}</div>}</td>
-                  <td className="px-4 py-3"><span className="inline-flex items-center gap-1.5 text-muted"><Icon size={14} /> {canalTipoLabel[tipo] || d.canal}{d.canalNome && <span className="text-xs text-muted">· {d.canalNome}</span>}</span></td>
-                  <td className="px-4 py-3 text-muted">
+                  <td className="px-4 py-3"><div className="font-medium text-ink">{d.cliente || '—'}</div>{d.telefone && <div className="text-xs text-muted">{mascaraTelefone(d.telefone)}</div>}</td>
+                  <td className="px-4 py-3"><span className="inline-flex items-center gap-1.5 whitespace-nowrap text-muted"><Icon size={14} /> {canalTipoLabel[tipo] || canalNome(d.canal)}{d.canalNome && <span className="text-xs text-muted">· {d.canalNome}</span>}</span></td>
+                  <td className="min-w-[10rem] max-w-[14rem] px-4 py-3 text-muted">
                     {d.campanha
                       ? <span>{d.campanha}</span>
                       : d.tipoOrigem === 'MANUAL'
-                        ? <span><span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium text-white" style={{ background: 'var(--serie-manual)' }}>Manual</span><br /><span className="text-xs text-muted">por {d.operador ?? '—'}{d.origem?.includes('(chat NX)') ? ' · chat NX' : ''}</span></span>
+                        ? <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5"><span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium text-white" style={{ background: 'var(--serie-manual)' }}>Manual</span><span className="whitespace-nowrap text-xs text-muted">por {d.operador ?? '—'}{d.origem?.includes('(chat NX)') ? ' · chat NX' : ''}</span></span>
                       : d.regua
-                        ? <span>Cobrança automática<br /><span className="text-xs text-muted">régua: {d.regua}</span></span>
+                        ? <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5"><span className="whitespace-nowrap">Automática</span><span className="text-xs text-muted">régua: {d.regua}</span></span>
                         : <span className="text-xs">{d.origem || '—'}</span>}
                   </td>
                   <td className="px-4 py-3">
                     {d.conteudo
-                      ? <button onClick={() => abrirMensagem(d)} className="flex items-center gap-1 text-xs text-primary hover:underline"><MessageSquare size={13} /> ver mensagem</button>
+                      ? <button onClick={() => abrirMensagem(d)} className="flex items-center gap-1 whitespace-nowrap text-xs text-primary hover:underline"><MessageSquare size={13} /> ver mensagem</button>
                       : <span className="text-xs text-muted">—</span>}
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-muted">{new Date(d.createdAt).toLocaleString('pt-BR')}</td>

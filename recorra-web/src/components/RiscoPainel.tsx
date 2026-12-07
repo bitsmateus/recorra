@@ -73,7 +73,7 @@ export function RiscoPainel({ customerId, onChange }: { customerId: string; onCh
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <RiskBadge faixa={p.faixa ?? undefined} />
             {p.manual
-              ? <span className="text-xs font-medium text-[#854F0B]">definida manualmente{p.manual.por ? ` por ${p.manual.por}` : ''}{p.manual.em ? ` em ${data(p.manual.em)}` : ''} · calculada: {nomeFaixa(p.faixaCalculada)}</span>
+              ? <span className="text-xs font-medium text-warn">definida manualmente{p.manual.por ? ` por ${p.manual.por}` : ''}{p.manual.em ? ` em ${data(p.manual.em)}` : ''} · calculada: {nomeFaixa(p.faixaCalculada)}</span>
               : <span className="text-xs text-muted">automática</span>}
           </div>
           {p.manual?.motivo && <div className="mt-1 text-xs text-muted">Motivo: {p.manual.motivo}</div>}
@@ -110,7 +110,7 @@ export function RiscoPainel({ customerId, onChange }: { customerId: string; onCh
           {p.fatores.map((f, i) => (
             <div key={i} className="flex items-start justify-between gap-3 border-b border-line py-1.5 text-sm last:border-0">
               <span className="text-ink">{f.detalhe}</span>
-              {f.pontos !== 0 && <span className={`tabular shrink-0 font-medium ${f.pontos < 0 ? 'text-danger' : 'text-[#0F6E56]'}`}>{f.pontos > 0 ? '+' : ''}{f.pontos}</span>}
+              {f.pontos !== 0 && <span className={`tabular shrink-0 font-medium ${f.pontos < 0 ? 'text-danger' : 'text-success'}`}>{f.pontos > 0 ? '+' : ''}{f.pontos}</span>}
             </div>
           ))}
           {p.calculadoEm && <div className="mt-1 text-[11px] text-muted">Calculado em {new Date(p.calculadoEm).toLocaleString('pt-BR')}. Recalcula sozinho a cada pagamento e toda madrugada.</div>}
@@ -126,7 +126,7 @@ export function RiscoPainel({ customerId, onChange }: { customerId: string; onCh
                   <tr key={i} className="border-t border-line">
                     <td className="py-1">{data(h.vencimento)}</td>
                     <td className="py-1">{new Date(h.pagoEm).toLocaleDateString('pt-BR')}</td>
-                    <td className={`tabular py-1 text-right font-medium ${h.diasAtraso <= 2 ? 'text-[#0F6E56]' : h.diasAtraso <= 15 ? 'text-[#854F0B]' : 'text-danger'}`}>{h.diasAtraso <= 2 ? 'em dia' : `${h.diasAtraso} dias`}</td>
+                    <td className={`tabular py-1 text-right font-medium ${h.diasAtraso <= 2 ? 'text-success' : h.diasAtraso <= 15 ? 'text-warn' : 'text-danger'}`}>{h.diasAtraso <= 2 ? 'em dia' : `${h.diasAtraso} dias`}</td>
                   </tr>
                 ))}
               </tbody>

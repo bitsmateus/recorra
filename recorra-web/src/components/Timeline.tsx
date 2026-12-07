@@ -185,7 +185,7 @@ export function Timeline({ customerId, onChange }: { customerId: string; onChang
         </div>
       )}
       {situacaoPromessa === 'VENCIDA' && (
-        <div role="status" className="border-b border-line bg-warning-tint px-3 py-2 text-xs text-[#854F0B]">
+        <div role="status" className="border-b border-line bg-warning-tint px-3 py-2 text-xs text-warn">
           <b>Promessa não cumprida:</b> o cliente prometeu pagar até {dataCurta(promessaAte!)}. A cobrança automática já voltou.
         </div>
       )}
@@ -288,8 +288,8 @@ export function Timeline({ customerId, onChange }: { customerId: string; onChang
                 <div className="flex items-center gap-1.5 text-xs font-medium text-primary"><Handshake size={12} /> Promessa de pagamento — {it.dataPromessa ? dataCurta(it.dataPromessa) : '—'}{it.valorPrometido ? ` · ${brl(it.valorPrometido)}` : ''}</div>
                 {it.texto && <div className="mt-0.5 whitespace-pre-wrap text-sm text-ink">{it.texto}</div>}
                 <div className="mt-1 text-[11px] text-muted">{it.autor ?? 'Usuário removido'} · registrada em {dataHora(it.data)}</div>
-                {it.erpSincronizado === true && <div className="mt-0.5 text-[11px] font-medium text-[#0F6E56]">✓ sincronizada com o ERP</div>}
-                {it.erpSincronizado === false && <div className="mt-0.5 text-[11px] font-medium text-[#A32D2D]">⚠ não sincronizada com o ERP{it.erpErro ? `: ${it.erpErro}` : ''}</div>}
+                {it.erpSincronizado === true && <div className="mt-0.5 text-[11px] font-medium text-success">✓ sincronizada com o ERP</div>}
+                {it.erpSincronizado === false && <div className="mt-0.5 text-[11px] font-medium text-danger">⚠ não sincronizada com o ERP{it.erpErro ? `: ${it.erpErro}` : ''}</div>}
               </div>
             );
           }

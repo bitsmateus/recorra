@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { Esqueleto } from '@/components/Esqueleto';
 
 interface Linha {
   id: string | null; nome: string; carteira: string | null; ativo: boolean;
@@ -54,7 +55,7 @@ export function OperadoresDashboard({ query, rotulo }: { query: string; rotulo: 
     return () => { vivo = false; };
   }, [query]);
 
-  if (d === undefined) return <p className="mt-6 text-sm text-muted">Carregando operadores…</p>;
+  if (d === undefined) return <div className="mt-6" role="status" aria-label="Carregando"><Esqueleto className="h-40" /></div>;
   if (d === null) return <p className="mt-6 text-sm text-muted">Não foi possível carregar os dados por operador.</p>;
 
   const maxDisp = Math.max(1, ...d.operadores.map((o) => o.disparos.total));

@@ -39,6 +39,7 @@
   --success-tint: #22a45d24;
   --warning-tint: #f0a93b2e;
   --danger-tint: #f27d5f2e;
+  --warn-text: #9a5b0a;
   --pill: #2c6bc8;
   --on-pill: #ffffff;
   --dock: #ffffff8c;
@@ -77,6 +78,7 @@ html.dark {
   --success-tint: #b8e65a26;
   --warning-tint: #f0a93b26;
   --danger-tint: #ff9a7c26;
+  --warn-text: #f5c06a;
   --pill: #3d7fe0;
   --on-pill: #f2f4f0;
   --dock: #16191980;
@@ -212,7 +214,23 @@ select option {
   opacity: 0.75;
 }
 
-/* Tabelas: cabeçalho discreto */
+/* Tabelas: cabeçalho discreto; células com respiro lateral (não grudam) e cabeçalho sem quebra */
+@layer base {
+  :where(th, td) {
+    padding-left: 0.625rem;
+    padding-right: 0.625rem;
+  }
+  :where(th:first-child, td:first-child) {
+    padding-left: 0;
+  }
+  :where(th:last-child, td:last-child) {
+    padding-right: 0;
+  }
+  :where(thead th) {
+    white-space: nowrap;
+    vertical-align: bottom;
+  }
+}
 thead th {
   font-weight: 600;
 }

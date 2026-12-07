@@ -19,9 +19,9 @@ interface Sub {
 interface Customer { id: string; nome: string }
 
 const statusColor: Record<string, string> = {
-  ATIVA: 'bg-success-tint text-[#0F6E56]',
-  INADIMPLENTE: 'bg-danger-tint text-[#A32D2D]',
-  PAUSADA: 'bg-warning-tint text-[#854F0B]',
+  ATIVA: 'bg-success-tint text-success',
+  INADIMPLENTE: 'bg-danger-tint text-danger',
+  PAUSADA: 'bg-warning-tint text-warn',
   CANCELADA: 'bg-canvas text-muted',
 };
 

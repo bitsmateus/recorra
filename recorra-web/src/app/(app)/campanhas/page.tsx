@@ -8,6 +8,8 @@ import { erroMapeamentoBotoes, varsDoBotao } from '@/lib/botoes-template';
 import { PageTitle, brl } from '@/components/ui';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { PreviewButton } from '@/components/MessagePreview';
+import { mascaraDoc } from '@/lib/format';
+import { CampoData } from '@/components/ui';
 
 /** Marcador em excluirIds que zera a base do público (só recebem os adicionados à mão). Espelha PUBLICO_VAZIO do backend. */
 const PUBLICO_VAZIO = '*';
@@ -113,7 +115,7 @@ const MAP_OPCOES = [
 ];
 const statusColor: Record<string, string> = {
   RASCUNHO: 'bg-canvas text-muted', AGENDADA: 'bg-primary-tint text-primary', ATIVA: 'bg-primary-tint text-primary',
-  PAUSADA: 'bg-warning-tint text-[#854F0B]', CONCLUIDA: 'bg-canvas text-muted',
+  PAUSADA: 'bg-warning-tint text-warn', CONCLUIDA: 'bg-canvas text-muted',
 };
 const statusLabel: Record<string, string> = { RASCUNHO: 'Rascunho', AGENDADA: 'Agendada', ATIVA: 'Ativa', PAUSADA: 'Pausada', CONCLUIDA: 'Disparada' };
 const dataHoraCurta = (s?: string | null) => s ? new Date(s).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
@@ -274,7 +276,7 @@ export default function CampanhasPage() {
             <b className="text-ink">Cobrança automática</b>
             {automatica && (automatica.status === 'ATIVA'
               ? <span className="rounded-full bg-success-tint px-2 py-0.5 text-xs font-medium text-success">Ligada</span>
-              : <span className="rounded-full bg-warning-tint px-2 py-0.5 text-xs font-medium text-[#854F0B]">Pausada</span>)}
+              : <span className="rounded-full bg-warning-tint px-2 py-0.5 text-xs font-medium text-warn">Pausada</span>)}
             {automatica && (
               <button onClick={toggleAutomatica} className="ml-auto rounded border border-line px-3 py-1 text-xs font-medium hover:bg-surface">
                 {automatica.status === 'ATIVA' ? 'Pausar cobrança automática' : 'Religar cobrança automática'}
@@ -282,7 +284,7 @@ export default function CampanhasPage() {
             )}
           </div>
           <p className="mt-1">
-            Roda todo dia por trás: pega quem está inadimplente e aplica a régua da faixa de risco de cada cliente — sem você precisar disparar. {automatica?.status === 'PAUSADA' && <b className="text-[#854F0B]">Agora está pausada: ninguém será cobrado automaticamente até religar.</b>} As campanhas abaixo são os envios que <b className="text-ink">você</b> monta e dispara. A régua define <b className="text-ink">como</b> comunicar; a campanha define <b className="text-ink">quem</b> e <b className="text-ink">quando</b>.
+            Roda todo dia por trás: pega quem está inadimplente e aplica a régua da faixa de risco de cada cliente — sem você precisar disparar. {automatica?.status === 'PAUSADA' && <b className="text-warn">Agora está pausada: ninguém será cobrado automaticamente até religar.</b>} As campanhas abaixo são os envios que <b className="text-ink">você</b> monta e dispara. A régua define <b className="text-ink">como</b> comunicar; a campanha define <b className="text-ink">quem</b> e <b className="text-ink">quando</b>.
           </p>
         </div>
       </div>
@@ -302,15 +304,15 @@ export default function CampanhasPage() {
 
       <div className="mb-4 rounded-lg border border-line bg-surface p-3">
         <div className="mb-2 flex items-center gap-2 text-xs font-medium text-muted"><Filter size={14} /> Filtros {filtrosAtivos > 0 && <span className="rounded-full bg-primary-tint px-2 py-0.5 text-primary">{filtrosAtivos}</span>}{filtrosAtivos > 0 && <button onClick={() => setFiltros(emptyFiltros)} className="ml-auto flex items-center gap-1 rounded-md border border-danger/40 bg-danger-tint px-3 py-1 text-xs font-medium text-danger hover:bg-danger hover:text-white"><X size={13} /> Limpar filtros</button>}</div>
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-4 lg:grid-cols-7">
-          <input placeholder="Nome" value={filtros.q} onChange={(e) => setF('q', e.target.value)} className="rounded border border-line px-3 py-2 text-sm outline-none focus:border-primary lg:col-span-2" />
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 [&_select]:min-w-0 [&_select]:w-full [&_select]:truncate">
+          <input placeholder="Nome" value={filtros.q} onChange={(e) => setF('q', e.target.value)} className="rounded border border-line px-3 py-2 text-sm outline-none focus:border-primary xl:col-span-2" />
           <select value={filtros.status} onChange={(e) => setF('status', e.target.value)} className="rounded border border-line px-3 py-2 text-sm outline-none focus:border-primary"><option value="">Status: todos</option><option value="RASCUNHO">Rascunho</option><option value="ATIVA">Ativa</option><option value="PAUSADA">Pausada</option><option value="CONCLUIDA">Disparada</option></select>
           <select value={filtros.tipoEnvio} onChange={(e) => setF('tipoEnvio', e.target.value)} className="rounded border border-line px-3 py-2 text-sm outline-none focus:border-primary"><option value="">Envio: todos</option><option value="LEMBRETE">Lembrete</option><option value="MENSAGEM">Mensagem</option><option value="REGUA">Régua</option></select>
           <select value={filtros.ruleId} onChange={(e) => setF('ruleId', e.target.value)} className="rounded border border-line px-3 py-2 text-sm outline-none focus:border-primary"><option value="">Régua: todas</option>{reguas.map((r) => <option key={r.id} value={r.id}>{r.nome}</option>)}</select>
           <select value={filtros.etiqueta} onChange={(e) => setF('etiqueta', e.target.value)} className="rounded border border-line px-3 py-2 text-sm outline-none focus:border-primary"><option value="">Etiqueta: todas</option>{etiquetas.map((t) => <option key={t.nome} value={t.nome}>{t.nome}</option>)}</select>
           <select value={filtros.canal} onChange={(e) => setF('canal', e.target.value)} className="rounded border border-line px-3 py-2 text-sm outline-none focus:border-primary"><option value="">Canal: todos</option>{canaisFiltro.map((c) => <option key={c.v} value={c.v}>{c.l}</option>)}</select>
-          <input type="date" title="Criada de" value={filtros.de} onChange={(e) => setF('de', e.target.value)} className="rounded border border-line px-3 py-2 text-sm outline-none focus:border-primary" />
-          <input type="date" title="Criada até" value={filtros.ate} onChange={(e) => setF('ate', e.target.value)} className="rounded border border-line px-3 py-2 text-sm outline-none focus:border-primary" />
+          <div className="flex gap-2 sm:col-span-2"><CampoData rotulo="De" value={filtros.de} onChange={(v) => setF('de', v)} />
+          <CampoData rotulo="Até" value={filtros.ate} onChange={(v) => setF('ate', v)} /></div>
         </div>
       </div>
 
@@ -332,9 +334,9 @@ export default function CampanhasPage() {
                   <td className="px-4 py-3">
                     {e ? (
                       <div className="flex flex-wrap items-center gap-1 text-xs">
-                        <span className="rounded-full bg-success-tint px-2 py-0.5 text-[#0F6E56]">✓ {e.enviados} enviados</span>
-                        {e.fila > 0 && <span className="rounded-full bg-warning-tint px-2 py-0.5 text-[#854F0B]">⏳ {e.fila} na fila</span>}
-                        {e.falha > 0 && <span className="rounded-full bg-danger-tint px-2 py-0.5 text-[#A32D2D]">✕ {e.falha} falha</span>}
+                        <span className="rounded-full bg-success-tint px-2 py-0.5 text-success">✓ {e.enviados} enviados</span>
+                        {e.fila > 0 && <span className="rounded-full bg-warning-tint px-2 py-0.5 text-warn">⏳ {e.fila} na fila</span>}
+                        {e.falha > 0 && <span className="rounded-full bg-danger-tint px-2 py-0.5 text-danger">✕ {e.falha} falha</span>}
                       </div>
                     ) : <span className="text-xs text-muted">— não disparada</span>}
                   </td>
@@ -806,7 +808,7 @@ function CampanhaModal({ edit, onClose, onSaved }: { edit?: Campaign | null; onC
           <div className="mb-1 flex flex-wrap items-center gap-2">
             <span className="text-xs font-semibold text-muted">Para quem (público)</span>
             {publico && <span className="rounded-full bg-primary-tint px-2 py-0.5 text-xs font-medium text-primary">{publico.resumo.participantes} recebem</span>}
-            {publico && publico.resumo.excluidos > 0 && <span className="rounded-full bg-warning-tint px-2 py-0.5 text-xs font-medium text-[#854F0B]" title="Passam nos filtros mas seriam pulados (opt-out, sem canal, sem fatura)">{publico.resumo.excluidos} pulados</span>}
+            {publico && publico.resumo.excluidos > 0 && <span className="rounded-full bg-warning-tint px-2 py-0.5 text-xs font-medium text-warn" title="Passam nos filtros mas seriam pulados (opt-out, sem canal, sem fatura)">{publico.resumo.excluidos} pulados</span>}
             {publico && publico.resumo.valorAberto > 0 && <span className="text-xs text-muted">{brl(publico.resumo.valorAberto)} em aberto</span>}
             <button type="button" onClick={() => setVerContatos(true)} className="text-xs font-medium text-primary hover:underline">Ver participantes</button>
           </div>
@@ -1011,7 +1013,7 @@ function RevisaoDisparoModal({ campanha, onConfirm, onClose }: { campanha: Campa
             </div>
             {pub.resumo.excluidos > 0 && (
               <div className="mb-2 rounded-lg border border-warning/30 bg-warning-tint/40">
-                <button onClick={() => setVerExcluidos((v) => !v)} className="flex w-full items-center justify-between px-3 py-2 text-left text-sm font-medium text-[#854F0B]">
+                <button onClick={() => setVerExcluidos((v) => !v)} className="flex w-full items-center justify-between px-3 py-2 text-left text-sm font-medium text-warn">
                   <span>{pub.resumo.excluidos} não recebem (bloqueados)</span><span className="text-xs">{verExcluidos ? 'ocultar' : 'ver por quê'}</span>
                 </button>
                 {verExcluidos && (
@@ -1037,7 +1039,7 @@ function RevisaoDisparoModal({ campanha, onConfirm, onClose }: { campanha: Campa
 }
 
 const FAIXA_LABEL: Record<string, string> = { BOM: 'Bom pagador', ATENCAO: 'Atenção', RISCO: 'Risco' };
-const situacaoBadge: Record<string, string> = { VENCIDA: 'bg-danger-tint text-[#A32D2D]', PENDENTE: 'bg-warning-tint text-[#854F0B]' };
+const situacaoBadge: Record<string, string> = { VENCIDA: 'bg-danger-tint text-danger', PENDENTE: 'bg-warning-tint text-warn' };
 
 function ContatosModal({ publico, somenteManuais, onRemover, onAdicionar, onLimparTodos, onRestaurar, onClose }: { publico: PublicoPreview | null; somenteManuais: boolean; onRemover: (id: string) => void; onAdicionar: (id: string) => void; onLimparTodos: () => void; onRestaurar: () => void; onClose: () => void }) {
   const [busca, setBusca] = useState('');
@@ -1081,7 +1083,7 @@ function ContatosModal({ publico, somenteManuais, onRemover, onAdicionar, onLimp
             <div className="mt-1 max-h-36 overflow-auto rounded border border-line">
               {resultado.map((r) => (
                 <button key={r.id} disabled={idsAtuais.has(r.id)} onClick={() => { onAdicionar(r.id); setBusca(''); setResultado([]); }} className="flex w-full items-center justify-between px-3 py-1.5 text-left text-sm hover:bg-canvas disabled:opacity-40">
-                  <span><b className="text-ink">{r.nome}</b> <span className="text-muted">· {r.doc}</span></span>
+                  <span><b className="text-ink">{r.nome}</b> <span className="text-muted">· {mascaraDoc(r.doc)}</span></span>
                   <span className="text-xs text-primary">{idsAtuais.has(r.id) ? 'já incluso' : '+ adicionar'}</span>
                 </button>
               ))}
@@ -1112,7 +1114,7 @@ function ContatosModal({ publico, somenteManuais, onRemover, onAdicionar, onLimp
                   <td className="px-3 py-2">
                     <span className="text-ink">{c.nome}</span>
                     {c.motivo === 'Adicionado manualmente' && <span className="ml-1 rounded bg-primary-tint px-1 py-0.5 text-[10px] font-medium text-primary">manual</span>}
-                    <br /><span className="tabular text-xs text-muted">{c.doc}{c.faixa ? ` · ${FAIXA_LABEL[c.faixa] || c.faixa}` : ''}</span>
+                    <br /><span className="tabular text-xs text-muted">{mascaraDoc(c.doc)}{c.faixa ? ` · ${FAIXA_LABEL[c.faixa] || c.faixa}` : ''}</span>
                   </td>
                   <td className="px-2 py-2">{c.situacao ? <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${situacaoBadge[c.situacao] || 'bg-canvas text-muted'}`}>{c.situacao}</span> : <span className="text-muted">—</span>}</td>
                   <td className="tabular px-2 py-2 text-right text-muted">{c.valorAberto > 0 ? brl(c.valorAberto) : '—'}</td>
@@ -1127,7 +1129,7 @@ function ContatosModal({ publico, somenteManuais, onRemover, onAdicionar, onLimp
 
         {excluidos.length > 0 && (
           <div className="mt-3 rounded-lg border border-warning/30 bg-warning-tint/40">
-            <button onClick={() => setVerExcluidos((v) => !v)} className="flex w-full items-center justify-between px-3 py-2 text-left text-sm font-medium text-[#854F0B]">
+            <button onClick={() => setVerExcluidos((v) => !v)} className="flex w-full items-center justify-between px-3 py-2 text-left text-sm font-medium text-warn">
               <span>{excluidos.length} pulado(s) — passam nos filtros mas não recebem</span>
               <span className="text-xs">{verExcluidos ? 'ocultar' : 'ver por quê'}</span>
             </button>
@@ -1198,12 +1200,12 @@ function RelatorioModal({ campanha, onClose }: { campanha: Campaign; onClose: ()
             <div className="mb-3 grid grid-cols-4 gap-2 text-center">
               <div className="rounded-lg border border-line p-3"><div className="text-xl font-semibold text-ink">{dados.resumo?.total ?? dados.run.totalContatos}</div><div className="text-xs text-muted">Público</div></div>
               <div className="rounded-lg border border-line p-3"><div className="text-xl font-semibold text-success">{dados.resumo?.enviados ?? 0}</div><div className="text-xs text-muted">Enviados</div></div>
-              <div className="rounded-lg border border-line p-3"><div className="text-xl font-semibold text-[#854F0B]">{dados.resumo?.fila ?? 0}</div><div className="text-xs text-muted">Na fila</div></div>
+              <div className="rounded-lg border border-line p-3"><div className="text-xl font-semibold text-warn">{dados.resumo?.fila ?? 0}</div><div className="text-xs text-muted">Na fila</div></div>
               <div className="rounded-lg border border-line p-3"><div className="text-xl font-semibold text-danger">{dados.resumo?.falha ?? 0}</div><div className="text-xs text-muted">Falhas</div></div>
             </div>
             {naFila > 0
-              ? <p className="mb-2 flex items-center gap-2 rounded bg-warning-tint px-3 py-2 text-xs text-[#854F0B]"><Loader2 size={13} className="shrink-0 animate-spin" /> Enviando: <b>{dados.resumo?.enviados ?? 0} de {dados.resumo?.total ?? 0}</b> concluídos, {naFila} na fila. Atualiza sozinho a cada 3s — pode deixar aberto. Se travar, confira se o <b>worker</b> está rodando e o canal está <b>conectado</b> em Canais.</p>
-              : <p className="mb-2 rounded bg-success-tint px-3 py-2 text-xs text-[#0F6E56]">✓ Envio finalizado — {dados.resumo?.enviados ?? 0} de {dados.resumo?.total ?? 0} enviados{(dados.resumo?.falha ?? 0) > 0 ? `, ${dados.resumo?.falha} com falha` : ''}.</p>}
+              ? <p className="mb-2 flex items-center gap-2 rounded bg-warning-tint px-3 py-2 text-xs text-warn"><Loader2 size={13} className="shrink-0 animate-spin" /> Enviando: <b>{dados.resumo?.enviados ?? 0} de {dados.resumo?.total ?? 0}</b> concluídos, {naFila} na fila. Atualiza sozinho a cada 3s — pode deixar aberto. Se travar, confira se o <b>worker</b> está rodando e o canal está <b>conectado</b> em Canais.</p>
+              : <p className="mb-2 rounded bg-success-tint px-3 py-2 text-xs text-success">✓ Envio finalizado — {dados.resumo?.enviados ?? 0} de {dados.resumo?.total ?? 0} enviados{(dados.resumo?.falha ?? 0) > 0 ? `, ${dados.resumo?.falha} com falha` : ''}.</p>}
             <div className="mb-2 flex items-center gap-2">
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nome, documento ou telefone" className="flex-1 rounded border border-line px-3 py-2 text-sm outline-none focus:border-primary" />
               <button onClick={exportarCsv} className="rounded border border-line px-3 py-2 text-sm hover:bg-canvas">Exportar CSV</button>
@@ -1215,11 +1217,11 @@ function RelatorioModal({ campanha, onClose }: { campanha: Campaign; onClose: ()
                   {filtrados.map((d, i) => (
                     <tr key={i} className="border-t border-line align-top">
                       <td className="px-3 py-2 text-ink">{d.nome}{d.erro && <div className="mt-0.5 max-w-xs break-words text-xs text-danger">{d.erro}</div>}</td>
-                      <td className="tabular px-3 py-2 text-muted">{d.doc || '—'}</td>
+                      <td className="tabular px-3 py-2 text-muted">{d.doc ? mascaraDoc(d.doc) : '—'}</td>
                       <td className="tabular px-3 py-2 text-muted">{d.destino || '—'}</td>
                       <td className="px-3 py-2 text-muted">{d.canal || '—'}</td>
                       <td className="tabular px-3 py-2 text-muted">{dataHora(d.enviadoEm)}</td>
-                      <td className="px-3 py-2"><span className={`rounded-full px-2 py-0.5 text-xs ${d.status === 'FALHA' || d.status === 'IGNORADO' ? 'bg-danger-tint text-[#A32D2D]' : d.status === 'ENVIADO' || d.status === 'ENTREGUE' || d.status === 'LIDO' ? 'bg-success-tint text-[#0F6E56]' : 'bg-canvas text-muted'}`}>{d.status}</span></td>
+                      <td className="px-3 py-2"><span className={`rounded-full px-2 py-0.5 text-xs ${d.status === 'FALHA' || d.status === 'IGNORADO' ? 'bg-danger-tint text-danger' : d.status === 'ENVIADO' || d.status === 'ENTREGUE' || d.status === 'LIDO' ? 'bg-success-tint text-success' : 'bg-canvas text-muted'}`}>{d.status}</span></td>
                     </tr>
                   ))}
                   {filtrados.length === 0 && <tr><td colSpan={6} className="px-3 py-4 text-center text-muted">Nenhum destinatário.</td></tr>}

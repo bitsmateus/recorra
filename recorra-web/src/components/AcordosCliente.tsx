@@ -26,8 +26,8 @@ export interface Acordo {
 const FORMAS: Record<string, string> = { PIX: 'Pix', BOLETO: 'Boleto', CARTAO: 'Cartão', DINHEIRO: 'Dinheiro', TRANSFERENCIA: 'Transferência', OUTRO: 'Outro' };
 const STATUS: Record<string, { label: string; cls: string }> = {
   ATIVO: { label: 'Em andamento', cls: 'bg-primary-tint text-primary' },
-  QUITADO: { label: 'Quitado', cls: 'bg-success-tint text-[#0F6E56]' },
-  QUEBRADO: { label: 'Quebrado', cls: 'bg-danger-tint text-[#A32D2D]' },
+  QUITADO: { label: 'Quitado', cls: 'bg-success-tint text-success' },
+  QUEBRADO: { label: 'Quebrado', cls: 'bg-danger-tint text-danger' },
   CANCELADO: { label: 'Cancelado', cls: 'bg-canvas text-muted' },
 };
 const SUGESTOES = ['Pagamento à vista', 'Parcelamento', 'Desconto para quitar', 'Pagamento parcial', 'Troca de vencimento', 'Isenção de multa e juros', 'Reativação do plano', 'Renegociação de contrato'];

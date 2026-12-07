@@ -179,9 +179,9 @@ function erpNome(id: string): string {
 
 function StatusChip({ status }: { status: string }) {
   const map: Record<string, { label: string; cls: string }> = {
-    ok: { label: 'Conectado', cls: 'bg-success-tint text-[#0F6E56]' },
+    ok: { label: 'Conectado', cls: 'bg-success-tint text-success' },
     configurada: { label: 'Configurado', cls: 'bg-primary-tint text-primary' },
-    falha: { label: 'Falha na conexão', cls: 'bg-danger-tint text-[#A32D2D]' },
+    falha: { label: 'Falha na conexão', cls: 'bg-danger-tint text-danger' },
   };
   const s = map[status] || { label: status, cls: 'bg-canvas text-muted' };
   return <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${s.cls}`}>{s.label}</span>;
@@ -195,7 +195,7 @@ function JanelaChip({ dias }: { dias?: number | null }) {
       title={semLimite
         ? 'Sem janela: o sync traz todo o histórico em aberto do ERP, inclusive dívida antiga de contrato cancelado.'
         : `Só entram faturas vencidas nos últimos ${dias} dias.`}
-      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${semLimite ? 'bg-warning-tint text-[#854F0B]' : 'bg-canvas text-muted'}`}
+      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${semLimite ? 'bg-warning-tint text-warn' : 'bg-canvas text-muted'}`}
     >
       {semLimite ? <AlertTriangle size={11} /> : <CalendarClock size={11} />} Importa: {janelaLabel(dias)}
     </span>
@@ -239,7 +239,7 @@ function CorteHistoricoModal({ integracao, onClose, onAplicado }: { integracao: 
         {prev && (
           <div className="mb-4 space-y-3 text-sm">
             {semJanela ? (
-              <p className="rounded-lg bg-warning-tint p-3 text-[#854F0B]">
+              <p className="rounded-lg bg-warning-tint p-3 text-warn">
                 Esta integração está <b>sem janela de importação</b>. Edite a integração e escolha uma janela
                 (ex.: últimos 90 dias) antes de aplicar o corte.
               </p>
@@ -249,11 +249,11 @@ function CorteHistoricoModal({ integracao, onClose, onAplicado }: { integracao: 
                 <div className="rounded-lg border border-line bg-canvas p-3">
                   <div className="flex justify-between py-0.5"><span className="text-muted">Faturas em aberto deste ERP</span><b className="tabular text-ink">{prev.emAberto}</b></div>
                   {prev.jaPausadas > 0 && <div className="flex justify-between py-0.5"><span className="text-muted">Já pausadas antes</span><b className="tabular text-muted">{prev.jaPausadas}</b></div>}
-                  <div className="flex justify-between py-0.5"><span className="text-muted">Serão pausadas (anteriores ao corte)</span><b className="tabular text-[#854F0B]">{prev.aPausar}</b></div>
+                  <div className="flex justify-between py-0.5"><span className="text-muted">Serão pausadas (anteriores ao corte)</span><b className="tabular text-warn">{prev.aPausar}</b></div>
                   <div className="flex justify-between border-t border-line pt-1.5 mt-1.5"><span className="text-muted">Seguem em cobrança</span><b className="tabular text-primary">{prev.emCobranca}</b></div>
                 </div>
                 {prev.aPausar === 0 && prev.jaPausadas > 0 && (
-                  <p className="rounded-lg bg-success-tint p-3 text-[#0F6E56]">O corte já está aplicado — não há fatura antiga sobrando para pausar.</p>
+                  <p className="rounded-lg bg-success-tint p-3 text-success">O corte já está aplicado — não há fatura antiga sobrando para pausar.</p>
                 )}
                 <p className="text-xs text-muted">
                   Pausar tira a fatura da cobrança automática e bloqueia o disparo manual — nada é apagado,

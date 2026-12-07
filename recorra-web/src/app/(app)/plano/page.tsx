@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Check, X, AlertTriangle } from 'lucide-react';
 import { api } from '@/lib/api';
 import { PageTitle, Metric, brl } from '@/components/ui';
+import { EsqueletoPagina } from '@/components/Esqueleto';
 
 interface PlanInfo {
   plano: { nome: string; preco: number; sobConsulta?: boolean; maxClientes: number; disparosInclusos: number; maxUsuarios: number };
@@ -37,7 +38,7 @@ export default function PlanoPage() {
   const [info, setInfo] = useState<PlanInfo | null>(null);
 
   useEffect(() => { api<PlanInfo>('/minha-conta/plano').then(setInfo).catch(() => {}); }, []);
-  if (!info) return <div><PageTitle title="Plano e uso" /><p className="text-sm text-muted">Carregando...</p></div>;
+  if (!info) return <EsqueletoPagina metricas={3} linhas={3} />;
 
   return (
     <div>
@@ -46,7 +47,7 @@ export default function PlanoPage() {
       {info.limites.avisos.length > 0 && (
         <div className="mb-6 rounded-lg border border-warning/40 bg-warning-tint p-4">
           {info.limites.avisos.map((a, i) => (
-            <p key={i} className="flex items-center gap-2 text-sm text-[#854F0B]"><AlertTriangle size={15} /> {a}</p>
+            <p key={i} className="flex items-center gap-2 text-sm text-warn"><AlertTriangle size={15} /> {a}</p>
           ))}
         </div>
       )}
@@ -54,7 +55,7 @@ export default function PlanoPage() {
       <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
         <Metric label="Mensalidade base" value={brl(info.fatura.base)} />
         <Metric label="Excedente de disparos" value={brl(info.fatura.valorExcedente)} accent={info.fatura.valorExcedente > 0 ? '#F0A93B' : undefined} />
-        <Metric label="Fatura estimada do mês" value={brl(info.fatura.total)} accent="#2C6BC8" />
+        <Metric label="Fatura estimada do mês" value={brl(info.fatura.total)} accent="var(--primary)" />
       </div>
 
       <div className="mb-6 grid grid-cols-1 gap-6 md:grid-cols-2">

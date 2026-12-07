@@ -6,6 +6,8 @@ import { Download, FileSpreadsheet, Filter, Info, RefreshCw, X, ExternalLink, Se
 import { api, getToken } from '@/lib/api';
 import { brl } from '@/components/ui';
 import { PERIODOS, PeriodoChave, intervaloDe, rotuloPeriodo } from '@/lib/periodo';
+import { useLargura, passoBonito, rotuloEixo } from '@/lib/grafico';
+import { canalNome, mascaraTelefone } from '@/lib/format';
 
 type Origem = 'REGUA' | 'MANUAL' | 'CAMPANHA' | 'SEM_CONTATO';
 interface Soma { valor: number; faturas: number }
@@ -294,7 +296,7 @@ export function RecuperacaoOperadores() {
                 <tbody>
                   {rel.canais.map((c) => (
                     <tr key={`${c.canal}|${c.conta}`} className="border-b border-line last:border-0">
-                      <td className="py-2 font-medium text-ink">{c.canal}</td>
+                      <td className="py-2 font-medium text-ink">{canalNome(c.canal)}</td>
                       <td className="py-2 text-muted">{c.conta}</td>
                       <td className="tabular py-2 text-right">{num(c.disparosRegua)}</td>
                       <td className="tabular py-2 text-right">{num(c.disparosManuais)}</td>
@@ -378,9 +380,9 @@ function DetalheOperador({ det, query, onClose }: { det: { operador: string; nom
               <tbody>
                 {linhas.map((l, i) => (
                   <tr key={`${l.customerId}-${i}`} className="border-b border-line align-top last:border-0">
-                    <td className="py-2"><Link href={`/clientes/${l.customerId}`} className="inline-flex items-center gap-1 font-medium text-ink hover:text-primary hover:underline">{l.cliente}<ExternalLink size={11} className="text-muted" /></Link><span className="block text-[11px] text-muted">{l.telefone ?? 'sem telefone'}</span></td>
+                    <td className="py-2"><Link href={`/clientes/${l.customerId}`} className="inline-flex items-center gap-1 font-medium text-ink hover:text-primary hover:underline">{l.cliente}<ExternalLink size={11} className="text-muted" /></Link><span className="block text-[11px] text-muted">{l.telefone ? mascaraTelefone(l.telefone) : 'sem telefone'}</span></td>
                     <td className="py-2 text-xs text-muted">{l.fatura ? <>Fat. {l.fatura}</> : '—'}{l.contrato ? <span className="block">Contr. {l.contrato}</span> : null}</td>
-                    {temCanal && <td className="py-2 text-muted">{l.canal ?? ''}</td>}
+                    {temCanal && <td className="py-2 text-muted">{l.canal ? canalNome(l.canal) : ''}</td>}
                     <td className="whitespace-nowrap py-2 text-muted">{l.quando ?? ''}{l.origem && <span className="block text-[11px]">{l.origem}</span>}</td>
                     {temValor && <td className="tabular py-2 text-right">{l.valor !== undefined ? brl(l.valor) : ''}</td>}
                     <td className="py-2 pl-3 text-xs text-muted">{l.detalhe}</td>
@@ -471,14 +473,15 @@ function GraficoDiario({ serie }: { serie: Relatorio['serie'] }) {
   const [foco, setFoco] = useState<number | null>(null);
   const series: Exclude<Origem, 'SEM_CONTATO'>[] = ['REGUA', 'MANUAL', 'CAMPANHA'];
   const usadas = series.filter((s) => serie.some((d) => d[s] > 0));
-  const w = 760, h = 230, padL = 56, padR = 8, padTop = 12, padBottom = 26;
+  const [boxRef, w] = useLargura<HTMLDivElement>(360);
+  const h = 230, padL = 56, padR = 8, padTop = 12, padBottom = 26;
   const totalDia = (d: Relatorio['serie'][number]) => usadas.reduce((s, k) => s + d[k], 0);
   const passoEixo = passoBonito(Math.max(1, ...serie.map(totalDia)) / 3);
   const max = passoEixo * Math.max(1, Math.ceil(Math.max(1, ...serie.map(totalDia)) / passoEixo));
   const bw = serie.length ? (w - padL - padR) / serie.length : 0;
   const y = (v: number) => (v / max) * (h - padTop - padBottom);
   const ticks = Array.from({ length: Math.round(max / passoEixo) + 1 }, (_, k) => k * passoEixo);
-  const passoRotulo = Math.max(1, Math.ceil(serie.length / 10));
+  const passoRotulo = Math.max(1, Math.ceil(serie.length / Math.max(2, Math.floor((w - padL) / 48))));
   const atual = foco !== null ? serie[foco] : null;
 
   return (
@@ -491,15 +494,16 @@ function GraficoDiario({ serie }: { serie: Relatorio['serie'] }) {
           ))}
         </div>
       </div>
+      <div ref={boxRef} className="relative w-full">
       {serie.length === 0 || usadas.length === 0 ? (
         <p className="py-12 text-center text-sm text-muted">Sem recuperação no período.</p>
       ) : (
-        <div className="relative w-full overflow-x-auto">
-          <svg viewBox={`0 0 ${w} ${h}`} className="h-56 w-full min-w-[560px]" onMouseLeave={() => setFoco(null)}>
+        <>
+          <svg width={w} height={h} className="block" onMouseLeave={() => setFoco(null)}>
             {ticks.map((v, i) => (
               <g key={i}>
                 <line x1={padL} x2={w - padR} y1={h - padBottom - y(v)} y2={h - padBottom - y(v)} stroke="var(--line)" strokeWidth={1} />
-                <text x={padL - 6} y={h - padBottom - y(v) + 3} textAnchor="end" className="fill-muted text-[10px]">{v >= 1000 ? `${(v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil` : Math.round(v)}</text>
+                <text x={padL - 6} y={h - padBottom - y(v) + 3} textAnchor="end" className="fill-muted text-[10px]">{rotuloEixo(v)}</text>
               </g>
             ))}
             {serie.map((d, i) => {
@@ -539,8 +543,9 @@ function GraficoDiario({ serie }: { serie: Relatorio['serie'] }) {
               ))}
             </div>
           )}
-        </div>
+        </>
       )}
+      </div>
     </div>
   );
 }
@@ -549,11 +554,4 @@ function GraficoDiario({ serie }: { serie: Relatorio['serie'] }) {
 function barra(x: number, y: number, w: number, h: number, r: number): string {
   const rr = Math.min(r, w / 2, h);
   return `M${x},${y + h} V${y + rr} Q${x},${y} ${x + rr},${y} H${x + w - rr} Q${x + w},${y} ${x + w},${y + rr} V${y + h} Z`;
-}
-
-/** Passo "redondo" do eixo (1, 2, 2,5 ou 5 × 10^n) — rótulos que batem com as linhas. */
-function passoBonito(bruto: number): number {
-  const mag = 10 ** Math.floor(Math.log10(Math.max(bruto, 1)));
-  const n = bruto / mag;
-  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * mag;
 }

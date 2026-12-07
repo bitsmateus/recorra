@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { PageTitle, Metric, brl } from '@/components/ui';
+import { EsqueletoPagina } from '@/components/Esqueleto';
 
 interface Soma { valor: number; faturas: number }
 interface Painel {
@@ -25,7 +26,7 @@ const dias = (s: string) => Math.max(0, Math.round((Date.now() - new Date(s).get
 export function MeuPainel({ nome }: { nome?: string }) {
   const [p, setP] = useState<Painel | null>(null);
   useEffect(() => { api<Painel>('/recuperacao/meu-painel').then(setP).catch(() => {}); }, []);
-  if (!p) return <div className="text-sm text-muted">Carregando…</div>;
+  if (!p) return <EsqueletoPagina metricas={3} linhas={4} />;
   const recuperado = p.recuperadoNoMes.regua.valor + p.recuperadoNoMes.manual.valor;
 
   return (
@@ -33,9 +34,9 @@ export function MeuPainel({ nome }: { nome?: string }) {
       <PageTitle title={nome ? `Olá, ${nome.split(' ')[0]}` : 'Meu painel'} subtitle="Só os seus números: clientes sob sua responsabilidade e o que você recuperou neste mês." />
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Metric label="Meus clientes" value={`${p.clientes}`} />
-        <Metric label="Com fatura vencida" value={`${p.clientesComVencida}`} accent="#A32D2D" />
-        <Metric label="Vencido em aberto" value={brl(p.vencidoEmAberto.valor)} accent="#A32D2D" />
-        <Metric label="Recuperado no mês (meu crédito)" value={brl(recuperado)} accent="#0F6E56" />
+        <Metric label="Com fatura vencida" value={`${p.clientesComVencida}`} accent="var(--bad)" />
+        <Metric label="Vencido em aberto" value={brl(p.vencidoEmAberto.valor)} accent="var(--bad)" />
+        <Metric label="Recuperado no mês (meu crédito)" value={brl(recuperado)} accent="var(--good)" />
       </div>
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
         <div className="rounded-lg bg-surface p-4 shadow-sm ring-1 ring-line">
@@ -80,7 +81,7 @@ export function MeuPainel({ nome }: { nome?: string }) {
           {p.promessasNaoCumpridas.length === 0 && <p className="text-sm text-muted">Nenhuma nos últimos 7 dias.</p>}
           {p.promessasNaoCumpridas.map((c) => (
             <Link key={c.id} href={`/clientes/${c.id}`} className="flex items-center justify-between border-b border-line py-1.5 text-sm last:border-0 hover:text-primary">
-              <span className="truncate">{c.nome}</span><span className="shrink-0 text-xs text-[#854F0B]">prometeu {data(c.promessaAte)}</span>
+              <span className="truncate">{c.nome}</span><span className="shrink-0 text-xs text-warn">prometeu {data(c.promessaAte)}</span>
             </Link>
           ))}
         </div>

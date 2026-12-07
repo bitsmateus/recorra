@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { PageTitle, brl } from '@/components/ui';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { toCsv, baixarArquivo } from '@/lib/csv';
+import { mascaraDoc, mascaraTelefone } from '@/lib/format';
 
 // Aceita valor em formato BR (109,90 ou 1.109,90) ou com ponto decimal (109.90).
 /** R$ ou máscara, pela mesma preferência do botão "Ocultar valores" (usada nas janelas da página). */
@@ -54,9 +55,9 @@ const apiBase = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/?$/, '')
 interface Gateway { id: string; provider: string; ambiente: string; apelido?: string; importLookbackDays?: number | null }
 
 const statusColor: Record<string, string> = {
-  PENDENTE: 'bg-warning-tint text-[#854F0B]',
-  VENCIDA: 'bg-danger-tint text-[#A32D2D]',
-  PAGA: 'bg-success-tint text-[#0F6E56]',
+  PENDENTE: 'bg-warning-tint text-warn',
+  VENCIDA: 'bg-danger-tint text-danger',
+  PAGA: 'bg-success-tint text-success',
   CANCELADA: 'bg-canvas text-muted',
   ESTORNADA: 'bg-canvas text-muted',
 };
@@ -530,7 +531,7 @@ export default function CobrancasPage() {
             )}
             {!!resumo.semContato?.n && (
               <span title="Clientes sem telefone e sem e-mail: a régua e as campanhas não conseguem avisar ninguém. Complete o cadastro em Clientes > Cadastro incompleto.">
-                ⚠️ Sem contato: <span className="tabular font-semibold text-[#854F0B]">{resumo.semContato.n}</span> · <span className="tabular font-semibold text-[#854F0B]">{dinheiro(resumo.semContato.valor)}</span>
+                ⚠️ Sem contato: <span className="tabular font-semibold text-warn">{resumo.semContato.n}</span> · <span className="tabular font-semibold text-warn">{dinheiro(resumo.semContato.valor)}</span>
               </span>
             )}
           </div>
@@ -569,7 +570,7 @@ export default function CobrancasPage() {
                     ? <button onClick={() => setClienteDetalhe({ id: inv.customerId, nome: inv.customer!.nome })} className="text-left text-ink hover:text-primary hover:underline" title="Ver dados do cliente">{inv.customer.nome}</button>
                     : '—'}
                   {inv.semContato && (
-                    <span title="Sem telefone e sem e-mail: nenhuma cobrança chega neste cliente. Complete o cadastro em Clientes > Cadastro incompleto." className="ml-2 whitespace-nowrap rounded-full bg-warning-tint px-2 py-0.5 text-[11px] font-medium text-[#854F0B]">
+                    <span title="Sem telefone e sem e-mail: nenhuma cobrança chega neste cliente. Complete o cadastro em Clientes > Cadastro incompleto." className="ml-2 whitespace-nowrap rounded-full bg-warning-tint px-2 py-0.5 text-[11px] font-medium text-warn">
                       ⚠️ sem contato
                     </span>
                   )}
@@ -581,7 +582,7 @@ export default function CobrancasPage() {
                 <td className="px-4 py-3">
                   <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusColor[inv.status] || 'bg-canvas text-muted'}`}>{inv.status}</span>
                   {inv.gestaoCobranca === 'LEGADO' && <span className="ml-1 rounded-full bg-canvas px-2.5 py-1 text-xs font-medium text-muted" title="Visível no histórico, fora das cobranças automáticas">LEGADO</span>}
-                  {inv.status === 'PAGA' && inv.pagoEm && <div className="mt-1 text-xs text-[#0F6E56]">Pago em {new Date(inv.pagoEm).toLocaleDateString('pt-BR')}</div>}
+                  {inv.status === 'PAGA' && inv.pagoEm && <div className="mt-1 text-xs text-success">Pago em {new Date(inv.pagoEm).toLocaleDateString('pt-BR')}</div>}
                 </td>
                 <td className="px-4 py-3">
                   {inv.status === 'CANCELADA' && inv.externalId ? <span className="text-xs text-muted">removida do gateway</span>
@@ -782,7 +783,7 @@ function CriarManualModal({ gateways, onClose, onSaved }: { gateways: Gateway[];
         </div>
         {cliente ? (
           <div className="mb-3 flex items-center justify-between rounded border border-line bg-canvas px-3 py-2 text-sm">
-            <span><b className="text-ink">{cliente.nome}</b> <span className="text-muted">· {cliente.doc}</span></span>
+            <span><b className="text-ink">{cliente.nome}</b> <span className="text-muted">· {mascaraDoc(cliente.doc)}</span></span>
             <button onClick={() => setCliente(null)} className="text-xs text-primary hover:underline">trocar</button>
           </div>
         ) : (
@@ -792,7 +793,7 @@ function CriarManualModal({ gateways, onClose, onSaved }: { gateways: Gateway[];
               <div className="mt-1 max-h-40 overflow-auto rounded border border-line">
                 {opcoes.map((o) => (
                   <button key={o.id} onClick={() => { setCliente(o); if (o.valorPlano) set('valor', String(o.valorPlano)); }} className="block w-full px-3 py-2 text-left text-sm hover:bg-canvas">
-                    <b className="text-ink">{o.nome}</b> <span className="text-muted">· {o.doc}</span>
+                    <b className="text-ink">{o.nome}</b> <span className="text-muted">· {mascaraDoc(o.doc)}</span>
                   </button>
                 ))}
               </div>
@@ -1015,8 +1016,8 @@ function ClienteDetalheModal({ id, nome, onClose }: { id: string; nome: string; 
         {d && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-              {info('CPF/CNPJ', d.customer.doc)}
-              {info('Telefone', d.customer.telefone)}
+              {info('CPF/CNPJ', d.customer.doc ? mascaraDoc(d.customer.doc) : d.customer.doc)}
+              {info('Telefone', d.customer.telefone ? mascaraTelefone(d.customer.telefone) : d.customer.telefone)}
               {info('E-mail', d.customer.email)}
               {info('Plano', d.customer.plano)}
               {info('Contrato', d.customer.contrato)}
@@ -1029,8 +1030,8 @@ function ClienteDetalheModal({ id, nome, onClose }: { id: string; nome: string; 
 
             <div className="grid grid-cols-3 gap-2">
               <div className="rounded border border-line px-3 py-2"><div className="text-xs text-muted">Em aberto</div><div className="tabular font-semibold text-ink">{brlOculto(d.totais.emAberto)}</div></div>
-              <div className="rounded border border-line px-3 py-2"><div className="text-xs text-muted">Pago</div><div className="tabular font-semibold text-[#0F6E56]">{brlOculto(d.totais.pago)}</div></div>
-              <div className="rounded border border-line px-3 py-2"><div className="text-xs text-muted">Vencidas</div><div className="tabular font-semibold text-[#A32D2D]">{d.totais.vencidas}</div></div>
+              <div className="rounded border border-line px-3 py-2"><div className="text-xs text-muted">Pago</div><div className="tabular font-semibold text-success">{brlOculto(d.totais.pago)}</div></div>
+              <div className="rounded border border-line px-3 py-2"><div className="text-xs text-muted">Vencidas</div><div className="tabular font-semibold text-danger">{d.totais.vencidas}</div></div>
             </div>
 
             <div>
@@ -1042,7 +1043,7 @@ function ClienteDetalheModal({ id, nome, onClose }: { id: string; nome: string; 
                       <tr key={f.id} className="border-b border-line last:border-0">
                         <td className="tabular px-3 py-1.5">{brlOculto(Number(f.valor))}</td>
                         <td className="px-3 py-1.5 text-muted">{new Date(f.vencimento).toLocaleDateString('pt-BR')}</td>
-                        <td className="px-3 py-1.5"><span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusColor[f.status] || 'bg-canvas text-muted'}`}>{f.status}</span>{f.status === 'PAGA' && f.pagoEm ? <span className="ml-1 text-xs text-[#0F6E56]">{new Date(f.pagoEm).toLocaleDateString('pt-BR')}</span> : null}</td>
+                        <td className="px-3 py-1.5"><span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusColor[f.status] || 'bg-canvas text-muted'}`}>{f.status}</span>{f.status === 'PAGA' && f.pagoEm ? <span className="ml-1 text-xs text-success">{new Date(f.pagoEm).toLocaleDateString('pt-BR')}</span> : null}</td>
                         <td className="px-2 py-1.5 text-right">
                           {(f.externalId || f.sourceSystem || f.pixCopiaCola || f.boletoUrl || f.linkPagamento) && (
                             <button onClick={() => setPagFatura({ ...f, customer: { nome: d.customer.nome, doc: d.customer.doc || '' } })} title="Pix / boleto / link de pagamento" className="rounded p-1 text-muted hover:bg-primary-tint hover:text-primary"><Receipt size={14} /></button>

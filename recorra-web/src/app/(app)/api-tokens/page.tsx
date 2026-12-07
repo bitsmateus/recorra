@@ -35,7 +35,7 @@ const REFERENCIA: { grupo: string; escopoBase: string; rotas: { m: string; path:
   ] },
 ];
 
-const metodoCor: Record<string, string> = { GET: 'bg-success-tint text-[#0F6E56]', POST: 'bg-primary-tint text-primary', PUT: 'bg-warning-tint text-[#854F0B]', DELETE: 'bg-danger-tint text-[#A32D2D]' };
+const metodoCor: Record<string, string> = { GET: 'bg-success-tint text-success', POST: 'bg-primary-tint text-primary', PUT: 'bg-warning-tint text-warn', DELETE: 'bg-danger-tint text-danger' };
 const dataHora = (s?: string | null) => (s ? new Date(s).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
 
 export default function ApiTokensPage() {

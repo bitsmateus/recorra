@@ -6,6 +6,7 @@ import { api } from '@/lib/api';
 import { PageTitle } from '@/components/ui';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { MessagePreview } from '@/components/MessagePreview';
+import { Esqueleto } from '@/components/Esqueleto';
 
 interface Modelo { id: string; nome: string; assunto: string; corpo: string }
 interface ModeloBiblioteca { id: string; nome: string; assunto: string; corpo: string }
@@ -80,7 +81,7 @@ export default function ModelosEmailPage() {
           </div>
         )}
       </div>
-      {loading && <p className="mt-3 text-sm text-muted">Carregando...</p>}
+      {loading && <div className="mt-3 space-y-2" role="status" aria-label="Carregando">{Array.from({ length: 4 }).map((_, i) => <Esqueleto key={i} className="h-16" />)}</div>}
 
       {edit && <ModeloModal modelo={edit === 'novo' ? null : edit} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); carregar(); }} />}
       {verMarca && <MarcaModal onClose={() => setVerMarca(false)} />}
@@ -231,7 +232,7 @@ function MarcaModal({ onClose }: { onClose: () => void }) {
         </div>
         <p className="mb-4 text-sm text-muted">Vale para todos os e-mails enviados. É a sua marca que o cliente vê — não a do NX Cobranças.</p>
 
-        {carregando ? <p className="text-sm text-muted">Carregando...</p> : (
+        {carregando ? <div className="space-y-2" role="status" aria-label="Carregando"><Esqueleto className="h-10" /><Esqueleto className="h-10" /><Esqueleto className="h-10" /></div> : (
           <>
             <label className="mb-3 block text-sm"><span className="mb-1 block text-xs text-muted">Nome da empresa</span>
               <input value={m.empresa || ''} onChange={(e) => set('empresa', e.target.value)} placeholder="Aparece no cabeçalho" className={inputCls} />

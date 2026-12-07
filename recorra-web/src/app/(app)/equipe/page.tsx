@@ -167,7 +167,7 @@ export default function EquipePage() {
                   )}
                 </td>
                 <td className="px-4 py-3">
-                  <button onClick={() => toggleAtivo(u)} disabled={u.role === 'OWNER'} className={`rounded-full px-2.5 py-1 text-xs font-medium disabled:opacity-60 ${u.ativo ? 'bg-success-tint text-[#0F6E56]' : 'bg-danger-tint text-[#A32D2D]'}`}>
+                  <button onClick={() => toggleAtivo(u)} disabled={u.role === 'OWNER'} className={`rounded-full px-2.5 py-1 text-xs font-medium disabled:opacity-60 ${u.ativo ? 'bg-success-tint text-success' : 'bg-danger-tint text-danger'}`}>
                     {u.ativo ? 'Ativo' : 'Inativo'}
                   </button>
                 </td>

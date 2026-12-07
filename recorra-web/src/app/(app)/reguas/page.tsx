@@ -398,18 +398,18 @@ export default function ReguasPage() {
                 <span className="mt-1 block text-xs text-muted">Tem mais de uma régua? Troque aqui quando quiser.</span>
               </label>
             ) : (
-              <p className="text-xs text-[#854F0B]">Crie e ative uma régua abaixo para a cobrança automática poder usá-la.</p>
+              <p className="text-xs text-warn">Crie e ative uma régua abaixo para a cobrança automática poder usá-la.</p>
             )}
           </div>
         )}
 
         {config.semReguaAtiva && <p className="mt-3 rounded bg-danger-tint px-3 py-2 text-xs text-danger">⚠️ Nenhuma régua ativa — ninguém está sendo cobrado automaticamente. Crie/ative uma régua.</p>}
         {config.usarFaixaRisco && config.faixasSemRegua.length > 0 && (
-          <p className="mt-3 rounded bg-warning-tint px-3 py-2 text-xs text-[#854F0B]">
+          <p className="mt-3 rounded bg-warning-tint px-3 py-2 text-xs text-warn">
             ⚠️ Faixa(s) sem régua (esses inadimplentes NÃO são cobrados): {config.faixasSemRegua.map((f) => `${f.label} (${f.inadimplentes})`).join(', ')}. Crie uma régua para cada faixa ou uma régua "Todas as faixas".
           </p>
         )}
-        {config.usarFaixaRisco && config.semRiscoCalculado > 0 && <p className="mt-3 rounded bg-warning-tint px-3 py-2 text-xs text-[#854F0B]">⚠️ {config.semRiscoCalculado} inadimplente(s) ainda sem risco calculado. O risco será calculado antes do envio automático.</p>}
+        {config.usarFaixaRisco && config.semRiscoCalculado > 0 && <p className="mt-3 rounded bg-warning-tint px-3 py-2 text-xs text-warn">⚠️ {config.semRiscoCalculado} inadimplente(s) ainda sem risco calculado. O risco será calculado antes do envio automático.</p>}
         {msg && <p className="mt-3 text-sm text-primary">{msg}</p>}
       </div>
 
@@ -666,7 +666,7 @@ function FlowEditor({
 
   return (
     <div className="min-w-0 max-w-full rounded-lg border border-line bg-surface p-5">
-      <div className={`mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-3 text-sm ${rule.ativo === false ? 'border-warning/40 bg-warning-tint text-[#854F0B]' : 'border-line bg-canvas text-muted'}`}>
+      <div className={`mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-3 text-sm ${rule.ativo === false ? 'border-warning/40 bg-warning-tint text-warn' : 'border-line bg-canvas text-muted'}`}>
         <label className="flex cursor-pointer items-center gap-2 font-medium text-ink">
           <input type="checkbox" checked={rule.ativo !== false} onChange={(e) => update({ ativo: e.target.checked })} className="h-4 w-4 accent-primary" /> Régua ativa
         </label>
@@ -906,7 +906,7 @@ function MomentoCard({
           <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted" title="Desligado, este passo não dispara em nenhum canal">
             <input type="checkbox" checked={ativo} onChange={(e) => onAtivo(e.target.checked)} className="h-3.5 w-3.5 accent-primary" /> Ativo
           </label>
-          {!ativo && <span className="rounded-full bg-warning-tint px-2 py-0.5 text-[10px] font-medium text-[#854F0B]">desligado</span>}
+          {!ativo && <span className="rounded-full bg-warning-tint px-2 py-0.5 text-[10px] font-medium text-warn">desligado</span>}
         </div>
         <div className="flex gap-1">
           <button onClick={() => onMove(-1)} disabled={isFirst} className="rounded p-1 text-muted hover:bg-surface disabled:opacity-30"><ArrowUp size={15} /></button>
@@ -1114,7 +1114,7 @@ function StepCard({
           <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted" title="Desligado, este passo não dispara">
             <input type="checkbox" checked={step.ativo !== false} onChange={(e) => onChange({ ativo: e.target.checked })} className="h-3.5 w-3.5 accent-primary" /> Ativo
           </label>
-          {step.ativo === false && <span className="rounded-full bg-warning-tint px-2 py-0.5 text-[10px] font-medium text-[#854F0B]">desligado</span>}
+          {step.ativo === false && <span className="rounded-full bg-warning-tint px-2 py-0.5 text-[10px] font-medium text-warn">desligado</span>}
         </div>
         <div className="flex gap-1">
           <button onClick={() => onMove(-1)} disabled={isFirst} className="rounded p-1 text-muted hover:bg-surface disabled:opacity-30"><ArrowUp size={15} /></button>

@@ -6,6 +6,8 @@ import { api, getToken } from '@/lib/api';
 import { PageTitle, Metric, brl } from '@/components/ui';
 import { PERIODOS, PeriodoChave, intervaloDe, rotuloPeriodo } from '@/lib/periodo';
 import { RecuperacaoOperadores } from '@/components/RecuperacaoOperadores';
+import { canalNome, rotuloPasso, rotuloRetorno } from '@/lib/format';
+import { useLargura, eixoY, rotuloEixo } from '@/lib/grafico';
 
 interface Bucket { chave: string; enviados: number; pagos: number; taxa: number }
 interface Funnel { porCanal: Bucket[]; porPasso: Bucket[] }
@@ -105,10 +107,10 @@ function VisaoGeral() {
 
       {roi && (
         <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">
-          <Metric label="Custo de comunicação" value={brl(roi.custo)} accent="#EF4444" />
-          <Metric label="Recuperado no período" value={brl(roi.recuperado)} accent="#0F6E56" />
-          <Metric label="Lucro" value={brl(roi.lucro)} accent="#2C6BC8" />
-          <Metric label="Retorno por R$1" value={`${roi.retornoPorReal}x`} accent="#2C6BC8" />
+          <Metric label="Custo de comunicação" value={brl(roi.custo)} />
+          <Metric label="Recuperado no período" value={brl(roi.recuperado)} accent="var(--good)" />
+          <Metric label="Lucro" value={brl(roi.lucro)} accent="var(--primary)" />
+          <Metric label="Retorno por R$1" value={rotuloRetorno(roi.custo, roi.retornoPorReal)} accent="var(--primary)" />
         </div>
       )}
 
@@ -117,8 +119,8 @@ function VisaoGeral() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <FunnelTable title="Funil por canal" buckets={funnel?.porCanal} />
-        <FunnelTable title="Funil por passo (dias vs. vencimento)" buckets={funnel?.porPasso} />
+        <FunnelTable title="Funil por canal" buckets={funnel?.porCanal} rotulo={canalNome} />
+        <FunnelTable title="Funil por passo (dias vs. vencimento)" buckets={funnel?.porPasso} rotulo={rotuloPasso} />
       </div>
 
       <div className="mt-6 rounded-lg border border-line bg-surface p-4">
@@ -132,7 +134,7 @@ function VisaoGeral() {
               <tr key={e.gateway} className="border-b border-line last:border-0">
                 <td className="py-2 font-medium">{e.gateway}</td>
                 <td className="tabular py-2">{brl(e.cobrado)}</td>
-                <td className="tabular py-2 text-[#0F6E56]">{brl(e.pago)}</td>
+                <td className="tabular py-2 text-success">{brl(e.pago)}</td>
                 <td className="tabular py-2 text-danger">{brl(e.vencido)}</td>
                 <td className="tabular py-2 text-muted">{brl(e.repassado)}</td>
               </tr>
@@ -145,12 +147,14 @@ function VisaoGeral() {
   );
 }
 
-/** Recebido por mês (últimos 12), em barras SVG. Independe do filtro de período. */
+/** Recebido por mês (últimos 12), em barras SVG com eixo Y. Independe do filtro de período. */
 function RecuperacaoChart({ dados }: { dados: MesRec[] }) {
-  const w = 720, h = 220, padX = 36, padTop = 16, padBottom = 28;
-  const max = Math.max(1, ...dados.map((d) => d.recebido));
-  const bw = dados.length ? (w - padX * 2) / dados.length : 0;
+  const [boxRef, w] = useLargura<HTMLDivElement>(360);
+  const h = 230, padL = 56, padR = 8, padTop = 14, padBottom = 28;
+  const { max, ticks } = eixoY(Math.max(1, ...dados.map((d) => d.recebido)), 4);
+  const bw = dados.length ? (w - padL - padR) / dados.length : 0;
   const y = (v: number) => padTop + (1 - v / max) * (h - padTop - padBottom);
+  const passoRotulo = Math.max(1, Math.ceil(dados.length / Math.max(2, Math.floor((w - padL) / 44))));
 
   return (
     <div className="rounded-lg border border-line bg-surface p-4">
@@ -158,47 +162,51 @@ function RecuperacaoChart({ dados }: { dados: MesRec[] }) {
         <h2 className="text-sm font-medium text-ink">Recuperado por mês</h2>
         <span className="text-xs text-muted">últimos 12 meses</span>
       </div>
-      {dados.length === 0 ? (
-        <p className="py-12 text-center text-sm text-muted">Sem dados.</p>
-      ) : (
-        <div className="w-full overflow-x-auto">
-          <svg viewBox={`0 0 ${w} ${h}`} className="h-56 w-full min-w-[560px]">
+      <div ref={boxRef} className="w-full">
+        {dados.length === 0 ? (
+          <p className="py-12 text-center text-sm text-muted">Sem dados.</p>
+        ) : (
+          <svg width={w} height={h} className="block">
+            {ticks.map((v) => (
+              <g key={v}>
+                <line x1={padL} x2={w - padR} y1={y(v)} y2={y(v)} stroke="var(--line)" strokeWidth={1} />
+                <text x={padL - 6} y={y(v) + 3} textAnchor="end" className="fill-muted text-[10px]">{rotuloEixo(v)}</text>
+              </g>
+            ))}
             {dados.map((d, i) => {
-              const x = padX + i * bw;
+              const x = padL + i * bw;
               const topo = y(d.recebido);
               const alturaBarra = h - padBottom - topo;
               return (
                 <g key={d.mes}>
                   <title>{`${d.label}: ${brl(d.recebido)} · ${d.faturas} fatura(s)`}</title>
-                  <rect x={x + bw * 0.15} y={topo} width={bw * 0.7} height={Math.max(0, alturaBarra)} rx={3} fill="#2C6BC8" />
-                  <text x={x + bw / 2} y={h - padBottom + 14} textAnchor="middle" className="fill-muted text-[10px]">{d.label}</text>
+                  <rect x={x + bw * 0.15} y={topo} width={bw * 0.7} height={Math.max(0, alturaBarra)} rx={3} fill="var(--primary)" />
+                  {i % passoRotulo === 0 && <text x={x + bw / 2} y={h - padBottom + 14} textAnchor="middle" className="fill-muted text-[10px]">{d.label}</text>}
                 </g>
               );
             })}
           </svg>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
 
-function FunnelTable({ title, buckets }: { title: string; buckets?: Bucket[] }) {
-  const max = Math.max(1, ...(buckets ?? []).map((b) => b.enviados));
+function FunnelTable({ title, buckets, rotulo }: { title: string; buckets?: Bucket[]; rotulo: (chave: string) => string }) {
   return (
     <div className="rounded-lg border border-line bg-surface p-4">
       <h2 className="mb-4 text-sm font-medium text-ink">{title}</h2>
       <div className="space-y-3">
         {(buckets ?? []).map((b) => {
-          const larguraEnvios = (b.enviados / max) * 100;
-          const larguraPagos = b.enviados > 0 ? (b.pagos / b.enviados) * larguraEnvios : 0;
+          // A trilha inteira são os enviados; o preenchimento é a taxa de pagos (bate com a %).
+          const larguraPagos = b.enviados > 0 ? Math.min(100, (b.pagos / b.enviados) * 100) : 0;
           return (
             <div key={b.chave}>
               <div className="mb-1 flex items-center justify-between text-xs">
-                <span className="font-medium text-ink">{b.chave}</span>
+                <span className="font-medium text-ink">{rotulo(b.chave)}</span>
                 <span className="text-muted"><span className="tabular text-ink">{num(b.pagos)}</span>/<span className="tabular">{num(b.enviados)}</span> · <span className="tabular font-medium text-primary">{Math.round(b.taxa * 100)}%</span></span>
               </div>
-              <div className="relative h-6 w-full overflow-hidden rounded bg-canvas">
-                <div className="absolute inset-y-0 left-0 rounded bg-primary/20" style={{ width: `${larguraEnvios}%` }} />
+              <div className="relative h-6 w-full overflow-hidden rounded border border-line bg-canvas">
                 <div className="absolute inset-y-0 left-0 rounded bg-primary" style={{ width: `${larguraPagos}%` }} />
               </div>
             </div>
@@ -208,8 +216,8 @@ function FunnelTable({ title, buckets }: { title: string; buckets?: Bucket[] }) 
       </div>
       {buckets && buckets.length > 0 && (
         <div className="mt-4 flex gap-4 border-t border-line pt-3 text-[11px] text-muted">
-          <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-primary" /> Pagos</span>
-          <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-primary/20" /> Enviados</span>
+          <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-primary" /> Pagos (% dos enviados)</span>
+          <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full border border-line-2 bg-canvas" style={{ borderColor: "var(--line-2)" }} /> Enviados (100%)</span>
         </div>
       )}
     </div>

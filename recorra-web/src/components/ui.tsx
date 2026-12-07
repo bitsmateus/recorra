@@ -10,7 +10,12 @@ export function PageTitle({ title, subtitle }: { title: string; subtitle?: strin
 /** Cores de destaque antigas (azul/teal/grafite) viram os tons do tema atual. */
 function corDestaque(accent?: string) {
   if (!accent || accent.toUpperCase() === '#16233A') return 'var(--ink)';
-  if (accent.toUpperCase() === '#2C6BC8' || accent.toUpperCase() === '#14857C') return 'var(--primary)';
+  const a = accent.toUpperCase();
+  if (a === '#2C6BC8' || a === '#14857C') return 'var(--primary)';
+  // Verdes/vermelhos/âmbar fixos somem no escuro: viram os tokens do tema.
+  if (a === '#0F6E56' || a === '#1F8A4C') return 'var(--good)';
+  if (a === '#EF4444' || a === '#A32D2D' || a === '#B8401F') return 'var(--bad)';
+  if (a === '#F0A93B' || a === '#854F0B') return 'var(--warn-text)';
   return accent;
 }
 
@@ -46,4 +51,19 @@ export function RiskBadge({ faixa }: { faixa?: string }) {
 
 export function brl(v: number): string {
   return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+/** Campo de data com rótulo (De / Até) — evita o input solto e o texto "dd/mm/aaaa" cortado. */
+export function CampoData({ rotulo, value, onChange }: { rotulo: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <label className="flex min-w-0 items-center gap-2 text-xs font-medium text-muted">
+      <span className="shrink-0">{rotulo}</span>
+      <input
+        type="date"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="min-w-[8.5rem] flex-1 rounded border border-line px-2 py-2 text-sm font-normal text-ink outline-none focus:border-primary"
+      />
+    </label>
+  );
 }

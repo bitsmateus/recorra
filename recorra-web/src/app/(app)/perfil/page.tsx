@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { KeyRound, ShieldCheck, UserRound, Save } from 'lucide-react';
 import { api, logout } from '@/lib/api';
 import { PageTitle } from '@/components/ui';
+import { EsqueletoPagina } from '@/components/Esqueleto';
 
 interface Perfil {
   id: string; nome: string; email: string; role: string; emailVerify: boolean; twoFaEnabled: boolean; createdAt: string; provider: string;
@@ -70,7 +71,7 @@ export default function PerfilPage() {
     finally { setBusy(false); }
   }
 
-  if (!p) return <div className="text-sm text-muted">Carregando…</div>;
+  if (!p) return <EsqueletoPagina metricas={0} linhas={5} />;
 
   return (
     <div className="max-w-3xl">

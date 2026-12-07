@@ -8,6 +8,8 @@ import { api } from '@/lib/api';
 import { PageTitle, RiskBadge } from '@/components/ui';
 import { ImportWizard } from '@/components/ImportWizard';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { mascaraDoc, mascaraTelefone } from '@/lib/format';
+import { Esqueleto } from '@/components/Esqueleto';
 
 interface Customer {
   id: string;
@@ -39,9 +41,9 @@ const CORES_ETIQUETA = ['#14857C', '#7C3AED', '#F0A93B', '#EF4444', '#22A45D', '
 function situacaoDe(c: Customer): { key: string; label: string; bg: string; fg: string } {
   const total = c.cobrancasTotal ?? 0;
   const pagas = c.cobrancasPagas ?? 0;
-  if (total === 0) return { key: 'novo', label: 'Novo', bg: '#EDE9FE', fg: '#6D28D9' };
-  if (pagas < total) return { key: 'aberto', label: 'Em aberto', bg: '#FCEBEB', fg: '#A32D2D' };
-  return { key: 'dia', label: 'Em dia', bg: '#E4F4EA', fg: '#0F6E56' };
+  if (total === 0) return { key: 'novo', label: 'Novo', bg: 'color-mix(in srgb, var(--serie-manual) 20%, transparent)', fg: 'var(--serie-manual)' };
+  if (pagas < total) return { key: 'aberto', label: 'Em aberto', bg: 'var(--danger-tint)', fg: 'var(--bad)' };
+  return { key: 'dia', label: 'Em dia', bg: 'var(--success-tint)', fg: 'var(--good)' };
 }
 
 function ScoreHelp() {
@@ -54,9 +56,9 @@ function ScoreHelp() {
         <p className="font-semibold text-ink">Quanto maior, melhor.</p>
         <p className="mt-1">É uma nota de comportamento de pagamento de 0 a 100.</p>
         <div className="mt-2 grid grid-cols-[auto_1fr] gap-x-2 gap-y-1">
-          <b className="text-[#A32D2D]">0–29</b><span>Risco</span>
-          <b className="text-[#854F0B]">30–69</b><span>Atenção</span>
-          <b className="text-[#0F6E56]">70–100</b><span>Bom pagador</span>
+          <b className="text-danger">0–29</b><span>Risco</span>
+          <b className="text-warn">30–69</b><span>Atenção</span>
+          <b className="text-success">70–100</b><span>Bom pagador</span>
         </div>
         <p className="mt-2 border-t border-line pt-2">
           Atrasos, média de dias em atraso, proporção de faturas vencidas e pouco histórico reduzem a pontuação.
@@ -90,12 +92,11 @@ function ScoreVisual({ risco }: { risco?: RiskScore | null }) {
 
 function SituacaoBadge({ c }: { c: Customer }) {
   const s = situacaoDe(c);
-  return <span className="inline-flex rounded-full px-2.5 py-1 text-xs font-medium" style={{ background: s.bg, color: s.fg }}>{s.label}</span>;
+  return <span className="inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium" style={{ background: s.bg, color: s.fg }}>{s.label}</span>;
 }
 
 function TagChip({ nome, cor }: { nome: string; cor?: string | null }) {
-  const bg = cor || '#E1F0EE';
-  return <span className="rounded-full px-2 py-0.5 text-[10px] font-medium" style={{ background: bg, color: cor ? '#fff' : '#14857C' }}>{nome}</span>;
+  return <span className="whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-medium" style={{ background: cor || 'var(--primary-tint)', color: cor ? '#fff' : 'var(--primary)' }}>{nome}</span>;
 }
 
 export default function ClientesPage() {
@@ -384,7 +385,7 @@ export default function ClientesPage() {
                   <Link href={`/clientes/${c.id}`} className="font-medium text-ink hover:text-primary">{c.nome}</Link>
                   <div className="text-xs text-muted">{c.plano || 'Sem plano'}{c.uf ? ` · ${c.uf}` : ''}</div>
                 </td>
-                <td className="tabular px-4 py-3 text-muted">{c.doc}</td>
+                <td className="tabular whitespace-nowrap px-4 py-3 text-muted">{mascaraDoc(c.doc)}</td>
                 <td className="px-4 py-3"><SituacaoBadge c={c} /></td>
                 <td className="px-4 py-3">
                   {c.tags && c.tags.length > 0 ? (
@@ -422,7 +423,7 @@ export default function ClientesPage() {
           <span className="text-sm text-muted">{clientes.length} de {total}</span>
         </div>
       )}
-      {loading && <p className="mt-3 text-sm text-muted">Carregando...</p>}
+      {loading && clientes.length === 0 && <div className="mt-3 space-y-2" role="status" aria-label="Carregando">{Array.from({ length: 6 }).map((_, i) => <Esqueleto key={i} className="h-12" />)}</div>}
 
       {modal.open && <CustomerModal edit={modal.edit} etiquetas={etiquetas} onEtiquetasChange={reloadEtiquetas} onClose={() => setModal({ open: false })} onSaved={() => { setModal({ open: false }); recarregarTudo(); }} />}
       {etiquetasModal && <EtiquetasModal etiquetas={etiquetas} onChange={reloadEtiquetas} onClose={() => setEtiquetasModal(false)} />}

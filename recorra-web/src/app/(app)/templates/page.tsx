@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { PageTitle } from '@/components/ui';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { MessagePreview } from '@/components/MessagePreview';
+import { Esqueleto } from '@/components/Esqueleto';
 
 interface BotaoTemplate { tipo: 'QUICK_REPLY' | 'URL' | 'PHONE_NUMBER' | 'COPY_CODE' | 'OUTRO'; texto: string; url?: string; telefone?: string }
 interface Template {
@@ -35,14 +36,14 @@ function ChipsBotoes({ botoes }: { botoes?: BotaoTemplate[] | null }) {
 interface Conta { wabaId: string; origem: string }
 
 const statusInfo: Record<string, { label: string; cls: string; dica: string }> = {
-  APROVADO: { label: 'Aprovado', cls: 'bg-success-tint text-[#0F6E56]', dica: 'Pronto para enviar.' },
-  PENDENTE: { label: 'Em revisão', cls: 'bg-warning-tint text-[#854F0B]', dica: 'A Meta está analisando — não dá para enviar ainda.' },
-  REJEITADO: { label: 'Rejeitado', cls: 'bg-danger-tint text-[#A32D2D]', dica: 'A Meta recusou. Edite o texto e reenvie para revisão.' },
+  APROVADO: { label: 'Aprovado', cls: 'bg-success-tint text-success', dica: 'Pronto para enviar.' },
+  PENDENTE: { label: 'Em revisão', cls: 'bg-warning-tint text-warn', dica: 'A Meta está analisando — não dá para enviar ainda.' },
+  REJEITADO: { label: 'Rejeitado', cls: 'bg-danger-tint text-danger', dica: 'A Meta recusou. Edite o texto e reenvie para revisão.' },
   RASCUNHO: { label: 'Rascunho', cls: 'bg-canvas text-muted', dica: 'Ainda não existe na Meta.' },
 };
 const catInfo: Record<string, { label: string; cls: string }> = {
   UTILITY: { label: 'Utilidade', cls: 'bg-primary-tint text-primary' },
-  MARKETING: { label: 'Marketing', cls: 'bg-danger-tint text-[#A32D2D]' },
+  MARKETING: { label: 'Marketing', cls: 'bg-danger-tint text-danger' },
   AUTHENTICATION: { label: 'Autenticação', cls: 'bg-canvas text-muted' },
 };
 
@@ -149,7 +150,7 @@ export default function TemplatesPage() {
       </div>
 
       {semConta && (
-        <div className="mb-4 flex items-start gap-2 rounded-lg border border-warning/40 bg-warning-tint px-4 py-3 text-sm text-[#854F0B]">
+        <div className="mb-4 flex items-start gap-2 rounded-lg border border-warning/40 bg-warning-tint px-4 py-3 text-sm text-warn">
           <Info size={16} className="mt-0.5 shrink-0" />
           <div>
             Nenhuma conta do WhatsApp oficial conectada — sem ela não dá para gerenciar templates.
@@ -211,7 +212,7 @@ export default function TemplatesPage() {
           </div>
         )}
       </div>
-      {loading && <p className="mt-3 text-sm text-muted">Carregando...</p>}
+      {loading && <div className="mt-3 space-y-2" role="status" aria-label="Carregando">{Array.from({ length: 4 }).map((_, i) => <Esqueleto key={i} className="h-16" />)}</div>}
 
       {edit && <TemplateModal template={edit === 'novo' ? null : edit} contas={contas} onClose={() => setEdit(null)} onSaved={(m) => { setEdit(null); setMsg(m); carregar(); }} />}
       {previa && <MessagePreview canal="WHATSAPP_CLOUD" texto={previa.corpo} botoes={previa.botoes} onClose={() => setPrevia(null)} />}
@@ -305,7 +306,7 @@ function TemplateModal({ template, contas, onClose, onSaved }: {
         </p>
 
         {editando && template?.status === 'REJEITADO' && (
-          <p className="mb-3 rounded bg-danger-tint px-3 py-2 text-xs text-[#A32D2D]">A Meta rejeitou este template. Ajuste o texto e salve para reenviar.</p>
+          <p className="mb-3 rounded bg-danger-tint px-3 py-2 text-xs text-danger">A Meta rejeitou este template. Ajuste o texto e salve para reenviar.</p>
         )}
 
         {!editando && contas.length > 1 && (
@@ -406,18 +407,18 @@ function TemplateModal({ template, contas, onClose, onSaved }: {
                         <label className="flex items-center gap-1.5 text-[11px] text-muted"><input type="checkbox" checked={!!b.dinamica} onChange={(e) => upd({ dinamica: e.target.checked })} /> o link muda por cliente (o NX Cobranças completa o final)</label>
                         {b.dinamica && <input value={b.exemplo ?? ''} onChange={(e) => upd({ exemplo: e.target.value })} placeholder="Exemplo do final (ex.: abc123)" className={`${inputCls} text-xs`} />}
                         <p className="text-[11px] text-muted">Já vem apontado para a <b>página de pagamento do NX Cobranças</b>, que é o destino certo: a base fica fixa no template aprovado e o redirect leva ao boleto que o ERP devolver na hora. Ao usar o template, mapeie este botão para <code className="text-primary">{'{{pagina}}'}</code>.</p>
-                        <p className="text-[11px] text-[#854F0B]">⚠️ Só troque a base se o seu domínio servir o pagamento. <b>Não use o link do SGP/boleto aqui</b>: a Meta congela a base no template, e se ela não bater exatamente com o início do link o cliente recebe um endereço quebrado. Link de outro site vai no <b>corpo</b> da mensagem, numa variável.</p>
+                        <p className="text-[11px] text-warn">⚠️ Só troque a base se o seu domínio servir o pagamento. <b>Não use o link do SGP/boleto aqui</b>: a Meta congela a base no template, e se ela não bater exatamente com o início do link o cliente recebe um endereço quebrado. Link de outro site vai no <b>corpo</b> da mensagem, numa variável.</p>
                       </div>
                     )}
                     {b.tipo === 'COPY_CODE' && (
                       <div className="space-y-1">
                         <input value={b.exemplo ?? ''} onChange={(e) => upd({ exemplo: e.target.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 15) })} placeholder="Código de exemplo (só p/ revisão)" maxLength={15} className={`${inputCls} text-xs`} />
-                        <p className={`text-[11px] ${categoria === 'UTILITY' ? 'text-danger' : 'text-[#854F0B]'}`}>
+                        <p className={`text-[11px] ${categoria === 'UTILITY' ? 'text-danger' : 'text-warn'}`}>
                           ⚠️ Este é o botão de <b>cupom</b> da Meta — ela o mostra como &ldquo;copiar código da oferta&rdquo; e
                           <b> reclassifica o template para Marketing</b>, que custa mais e tem limite de frequência.
                           {categoria === 'UTILITY' && <> Como você escolheu <b>Utilidade</b>, remova este botão.</>}
                         </p>
-                        <p className="text-[11px] text-[#854F0B]">⚠️ Também só cabe código curto (até 15 caracteres). Um <b>Pix copia-e-cola</b> completo NÃO cabe aqui — para mandar o Pix inteiro, coloque <b>{'{{pix}}'} no corpo da mensagem</b>.</p>
+                        <p className="text-[11px] text-warn">⚠️ Também só cabe código curto (até 15 caracteres). Um <b>Pix copia-e-cola</b> completo NÃO cabe aqui — para mandar o Pix inteiro, coloque <b>{'{{pix}}'} no corpo da mensagem</b>.</p>
                       </div>
                     )}
                     {b.tipo === 'QUICK_REPLY' && (

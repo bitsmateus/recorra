@@ -10,6 +10,8 @@ import { RiscoPainel } from '@/components/RiscoPainel';
 import { AcordosCliente, type Acordo } from '@/components/AcordosCliente';
 import { Timeline, situacaoDaPromessa } from '@/components/Timeline';
 import { OrigemFatura } from '@/components/OrigemFatura';
+import { mascaraDoc, mascaraTelefone } from '@/lib/format';
+import { EsqueletoPagina } from '@/components/Esqueleto';
 
 interface Detalhe {
   customer: { id: string; nome: string; doc: string; email?: string; telefone?: string; plano?: string; valorPlano?: number; cidade?: string; uf?: string; tags?: string[]; contrato?: string; statusContrato?: string; faixaAtual?: string | null; promessaAte?: string | null; cobrancaPausada?: boolean };
@@ -28,9 +30,9 @@ interface Detalhe {
 interface Gateway { id: string; provider: string; apelido?: string; ambiente?: string }
 
 const statusColor: Record<string, string> = {
-  PENDENTE: 'bg-warning-tint text-[#854F0B]', VENCIDA: 'bg-danger-tint text-[#A32D2D]', PAGA: 'bg-success-tint text-[#0F6E56]',
-  CANCELADA: 'bg-canvas text-muted', ENVIADO: 'bg-success-tint text-[#0F6E56]', ENTREGUE: 'bg-success-tint text-[#0F6E56]',
-  FALHA: 'bg-danger-tint text-[#A32D2D]', FILA: 'bg-warning-tint text-[#854F0B]', IGNORADO: 'bg-canvas text-muted', LIDO: 'bg-primary-tint text-primary',
+  PENDENTE: 'bg-warning-tint text-warn', VENCIDA: 'bg-danger-tint text-danger', PAGA: 'bg-success-tint text-success',
+  CANCELADA: 'bg-canvas text-muted', ENVIADO: 'bg-success-tint text-success', ENTREGUE: 'bg-success-tint text-success',
+  FALHA: 'bg-danger-tint text-danger', FILA: 'bg-warning-tint text-warn', IGNORADO: 'bg-canvas text-muted', LIDO: 'bg-primary-tint text-primary',
 };
 const canalLabel: Record<string, string> = { WHATSAPP_CLOUD: 'WhatsApp', WHATSAPP_EVOLUTION: 'WhatsApp', WHATSAPP_UAZAPI: 'WhatsApp', NX_SYSTEMS: 'WhatsApp', EMAIL: 'E-mail', SMS: 'SMS' };
 
@@ -65,7 +67,7 @@ export default function ClienteDetalhePage() {
   useEffect(() => { carregar(); }, [id]);
 
   if (erro) return <div><Link href="/clientes" className="text-sm text-primary">← Voltar</Link><p className="mt-4 text-sm text-danger">{erro}</p></div>;
-  if (!d) return <p className="text-sm text-muted">Carregando...</p>;
+  if (!d) return <EsqueletoPagina />;
   const c = d.customer;
 
   return (
@@ -77,15 +79,15 @@ export default function ClienteDetalhePage() {
           <div>
             <h1 className="text-2xl font-semibold text-ink">{c.nome}</h1>
             <div className="mt-1 flex flex-wrap items-center gap-2 tabular text-sm text-muted">
-              <span>{c.doc}{c.contrato ? ` · contrato ${c.contrato}` : ''}</span>
+              <span>{mascaraDoc(c.doc)}{c.contrato ? ` · contrato ${c.contrato}` : ''}</span>
               {c.statusContrato && (
-                <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${contratoEncerrado(c.statusContrato) ? 'bg-danger-tint text-[#A32D2D]' : 'bg-success-tint text-[#0F6E56]'}`}>
+                <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${contratoEncerrado(c.statusContrato) ? 'bg-danger-tint text-danger' : 'bg-success-tint text-success'}`}>
                   contrato {c.statusContrato.toLowerCase()}
                 </span>
               )}
             </div>
             <div className="mt-2 flex flex-wrap gap-4 text-sm text-muted">
-              {c.telefone && <span className="flex items-center gap-1"><Phone size={14} /> {c.telefone}</span>}
+              {c.telefone && <span className="flex items-center gap-1"><Phone size={14} /> {mascaraTelefone(c.telefone)}</span>}
               {c.email && <span className="flex items-center gap-1"><Mail size={14} /> {c.email}</span>}
               {(c.cidade || c.uf) && <span className="flex items-center gap-1"><MapPin size={14} /> {[c.cidade, c.uf].filter(Boolean).join(' / ')}</span>}
               {c.plano && <span>Plano: <b className="text-ink">{c.plano}</b>{c.valorPlano ? ` (${brl(Number(c.valorPlano))})` : ''}</span>}
@@ -110,7 +112,7 @@ export default function ClienteDetalhePage() {
 
       <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-3">
         <Metric label="Em aberto" value={brl(d.totais.emAberto)} accent={d.totais.emAberto > 0 ? '#EF4444' : undefined} />
-        <Metric label="Total pago" value={brl(d.totais.pago)} accent="#0F6E56" />
+        <Metric label="Total pago" value={brl(d.totais.pago)} accent="var(--good)" />
         <Metric label="Faturas vencidas" value={String(d.totais.vencidas)} accent={d.totais.vencidas > 0 ? '#F0A93B' : undefined} />
       </div>
 

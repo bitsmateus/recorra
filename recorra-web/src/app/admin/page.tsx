@@ -126,10 +126,10 @@ function RelatoriosTab() {
         <h2 className="text-sm font-semibold text-ink">Financeiro &amp; implementações</h2>
         {fin && (
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-            <Metric label="MRR" value={brl(fin.mrr)} accent="#14857C" />
-            <Metric label="Tenants ativos" value={nf(fin.tenantsAtivos)} accent="#0F6E56" />
+            <Metric label="MRR" value={brl(fin.mrr)} accent="var(--primary)" />
+            <Metric label="Tenants ativos" value={nf(fin.tenantsAtivos)} accent="var(--good)" />
             <Metric label="Total de tenants" value={nf(fin.tenantsTotal)} />
-            <Metric label="Implementados (live)" value={nf(fin.implementados)} accent="#0F6E56" />
+            <Metric label="Implementados (live)" value={nf(fin.implementados)} accent="var(--good)" />
           </div>
         )}
         {fin && <BarChart titulo="Receita por mês" sub="Faturas da plataforma emitidas x recebidas" dados={fin.receitaMensal} series={[{ key: 'faturado', cor: '#94A3B8', nome: 'Faturado' }, { key: 'recebido', cor: '#14857C', nome: 'Recebido' }]} fmt={brl} />}
@@ -188,20 +188,20 @@ function DashboardTab() {
       {m && (
         <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
           <Metric label="Tenants" value={String(m.tenants)} />
-          <Metric label="Ativos" value={String(m.tenantsAtivos)} accent="#0F6E56" />
+          <Metric label="Ativos" value={String(m.tenantsAtivos)} accent="var(--good)" />
           <Metric label="Clientes" value={Number(m.clientes).toLocaleString('pt-BR')} />
           <Metric label="Disparos" value={Number(m.disparos).toLocaleString('pt-BR')} />
-          <Metric label="Recuperado (tenants)" value={brl(m.recuperadoTotal)} accent="#14857C" />
+          <Metric label="Recuperado (tenants)" value={brl(m.recuperadoTotal)} accent="var(--primary)" />
         </div>
       )}
       {f && (
         <>
           <h2 className="text-sm font-semibold text-ink">Financeiro do SaaS</h2>
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-            <Metric label="MRR estimado" value={brl(f.mrr)} accent="#14857C" />
+            <Metric label="MRR estimado" value={brl(f.mrr)} accent="var(--primary)" />
             <Metric label="Faturado" value={brl(f.faturado)} />
-            <Metric label="Recebido" value={brl(f.recebido)} accent="#0F6E56" />
-            <Metric label="Em aberto" value={brl(f.aberto)} accent="#F0A93B" />
+            <Metric label="Recebido" value={brl(f.recebido)} accent="var(--good)" />
+            <Metric label="Em aberto" value={brl(f.aberto)} accent="var(--warn-text)" />
           </div>
           <div className="rounded-lg border border-line bg-surface p-4">
             <div className="mb-2 text-sm font-medium text-ink">Tenants por plano</div>
@@ -254,7 +254,7 @@ function TenantsTab() {
                 </td>
                 <td className="px-4 py-3 text-xs text-muted">{t.uso.clientes} cli · {t.uso.faturas} fat · {t.uso.disparos} disp</td>
                 <td className="px-4 py-3">
-                  <button onClick={async () => { await adminApi(`/admin/tenants/${t.id}`, { method: 'PATCH', body: { ativo: !t.ativo } }); load(); }} title={t.ativo ? 'Suspender acesso' : 'Reativar acesso'} className={`rounded-full px-2.5 py-1 text-xs font-medium ${t.ativo ? 'bg-success-tint text-[#0F6E56]' : 'bg-danger-tint text-[#A32D2D]'}`}>{t.ativo ? 'Ativo' : 'Suspenso'}</button>
+                  <button onClick={async () => { await adminApi(`/admin/tenants/${t.id}`, { method: 'PATCH', body: { ativo: !t.ativo } }); load(); }} title={t.ativo ? 'Suspender acesso' : 'Reativar acesso'} className={`rounded-full px-2.5 py-1 text-xs font-medium ${t.ativo ? 'bg-success-tint text-success' : 'bg-danger-tint text-danger'}`}>{t.ativo ? 'Ativo' : 'Suspenso'}</button>
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex items-center justify-end gap-1">
@@ -375,7 +375,7 @@ function TenantDetalhe({ tenantId, onChange }: { tenantId: string; onChange: () 
         <div><span className="text-muted">Disparos: </span><b>{d.uso.disparos}</b></div>
         <div><span className="text-muted">Recuperado: </span><b>{brl(d.uso.recuperado)}</b></div>
       </div>
-      {h && h.anomalias?.length > 0 && <div className="mb-2 space-y-1">{h.anomalias.map((a: any, i: number) => <p key={i} className={a.severidade === 'critico' ? 'text-sm text-danger' : 'text-sm text-[#854F0B]'}>⚠ {a.mensagem}</p>)}</div>}
+      {h && h.anomalias?.length > 0 && <div className="mb-2 space-y-1">{h.anomalias.map((a: any, i: number) => <p key={i} className={a.severidade === 'critico' ? 'text-sm text-danger' : 'text-sm text-warn'}>⚠ {a.mensagem}</p>)}</div>}
       {msg && <p className="mt-2 text-sm text-primary">{msg}</p>}
       <UsuariosDoTenant tenantId={tenantId} />
     </div>
@@ -434,11 +434,11 @@ function UsuariosDoTenant({ tenantId }: { tenantId: string }) {
                 </td>
                 <td className="px-3 py-2">
                   <div className="flex flex-wrap items-center gap-1">
-                    <button onClick={() => patch(u, { ativo: !u.ativo })} title={u.ativo ? 'Desativar acesso' : 'Reativar acesso'} className={`rounded-full px-2 py-0.5 text-xs font-medium ${u.ativo ? 'bg-success-tint text-[#0F6E56]' : 'bg-danger-tint text-[#A32D2D]'}`}>{u.ativo ? 'Ativo' : 'Inativo'}</button>
+                    <button onClick={() => patch(u, { ativo: !u.ativo })} title={u.ativo ? 'Desativar acesso' : 'Reativar acesso'} className={`rounded-full px-2 py-0.5 text-xs font-medium ${u.ativo ? 'bg-success-tint text-success' : 'bg-danger-tint text-danger'}`}>{u.ativo ? 'Ativo' : 'Inativo'}</button>
                     {u.twoFaEnabled && <span title="2FA ativo" className="flex items-center gap-0.5 rounded-full bg-primary-tint px-2 py-0.5 text-xs text-primary"><ShieldCheck size={11} /> 2FA</span>}
                     {u.emailVerify
                       ? <span title="E-mail verificado" className="flex items-center gap-0.5 rounded-full bg-canvas px-2 py-0.5 text-xs text-muted"><MailCheck size={11} /> ok</span>
-                      : <span title="E-mail não verificado" className="rounded-full bg-warning-tint px-2 py-0.5 text-xs text-[#854F0B]">e-mail pendente</span>}
+                      : <span title="E-mail não verificado" className="rounded-full bg-warning-tint px-2 py-0.5 text-xs text-warn">e-mail pendente</span>}
                   </div>
                 </td>
                 <td className="px-3 py-2">
@@ -611,7 +611,7 @@ function AsaasConfig() {
     <div className="mb-6 rounded-lg border border-line bg-surface p-4">
       <button onClick={() => setAberto((v) => !v)} className="flex w-full items-center justify-between text-left">
         <span className="text-sm font-medium text-ink">Cobrança automática (Asaas)</span>
-        <span className={`rounded-full px-2 py-0.5 text-xs ${cfg?.configurado ? 'bg-success-tint text-[#0F6E56]' : 'bg-canvas text-muted'}`}>{cfg?.configurado ? `conectado · ${cfg.ambiente}` : 'não configurado'}</span>
+        <span className={`rounded-full px-2 py-0.5 text-xs ${cfg?.configurado ? 'bg-success-tint text-success' : 'bg-canvas text-muted'}`}>{cfg?.configurado ? `conectado · ${cfg.ambiente}` : 'não configurado'}</span>
       </button>
       {aberto && (
         <div className="mt-4">
@@ -671,7 +671,7 @@ function FinanceiroTab() {
                 <td className="px-4 py-3 text-muted">{r.competencia}</td>
                 <td className="tabular px-4 py-3">{brl(Number(r.valorTotal))}</td>
                 <td className="px-4 py-3">
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${r.status === 'paga' ? 'bg-success-tint text-[#0F6E56]' : r.status === 'cobrada' ? 'bg-primary-tint text-primary' : 'bg-warning-tint text-[#854F0B]'}`}>{r.status === 'paga' ? 'Paga' : r.status === 'cobrada' ? 'Cobrada' : 'Em aberto'}</span>
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${r.status === 'paga' ? 'bg-success-tint text-success' : r.status === 'cobrada' ? 'bg-primary-tint text-primary' : 'bg-warning-tint text-warn'}`}>{r.status === 'paga' ? 'Paga' : r.status === 'cobrada' ? 'Cobrada' : 'Em aberto'}</span>
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex flex-wrap items-center gap-2">
@@ -844,7 +844,7 @@ function AdminsTab() {
         {rows.map((a) => (
           <div key={a.id} className="flex items-center justify-between rounded border border-line bg-surface px-3 py-2 text-sm">
             <span><b>{a.nome}</b> <span className="text-xs text-muted">· {a.email}</span></span>
-            <span className={`rounded-full px-2 py-0.5 text-xs ${a.ativo ? 'bg-success-tint text-[#0F6E56]' : 'bg-canvas text-muted'}`}>{a.ativo ? 'ativo' : 'inativo'}</span>
+            <span className={`rounded-full px-2 py-0.5 text-xs ${a.ativo ? 'bg-success-tint text-success' : 'bg-canvas text-muted'}`}>{a.ativo ? 'ativo' : 'inativo'}</span>
           </div>
         ))}
       </div>

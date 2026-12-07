@@ -7,6 +7,7 @@ import { Bot, RefreshCw, Loader2, CheckCircle2, Clock, XCircle, Phone, ExternalL
 import { api, papelAtual } from '@/lib/api';
 import { PageTitle, brl } from '@/components/ui';
 import { Timeline } from '@/components/Timeline';
+import { Esqueleto } from '@/components/Esqueleto';
 
 interface Card {
   invoiceId: string; customerId: string; nome: string; valor: number;
@@ -71,15 +72,15 @@ function corDaColuna(key: string): string {
 }
 function prazoLabel(diff: number): { txt: string; cls: string } {
   if (diff < 0) return { txt: `vence em ${Math.abs(diff)} dia${Math.abs(diff) > 1 ? 's' : ''}`, cls: 'text-muted' };
-  if (diff === 0) return { txt: 'vence hoje', cls: 'text-[#854F0B]' };
-  return { txt: `vencida há ${diff} dia${diff > 1 ? 's' : ''}`, cls: 'text-[#A32D2D]' };
+  if (diff === 0) return { txt: 'vence hoje', cls: 'text-warn' };
+  return { txt: `vencida há ${diff} dia${diff > 1 ? 's' : ''}`, cls: 'text-danger' };
 }
 /** Situação do contrato vem em texto livre do ERP — heurística p/ destacar contrato encerrado. */
 const contratoEncerrado = (s?: string) => !!s && /cancel|encerr|inativ|suspens/i.test(s);
 function disparoBadge(status: string) {
-  if (['ENVIADO', 'ENTREGUE', 'LIDO'].includes(status)) return <span className="flex items-center gap-1 text-[#0F6E56]"><CheckCircle2 size={12} /> enviado</span>;
-  if (status === 'FILA') return <span className="flex items-center gap-1 text-[#854F0B]"><Clock size={12} /> na fila</span>;
-  return <span className="flex items-center gap-1 text-[#A32D2D]"><XCircle size={12} /> falhou</span>;
+  if (['ENVIADO', 'ENTREGUE', 'LIDO'].includes(status)) return <span className="flex items-center gap-1 text-success"><CheckCircle2 size={12} /> enviado</span>;
+  if (status === 'FILA') return <span className="flex items-center gap-1 text-warn"><Clock size={12} /> na fila</span>;
+  return <span className="flex items-center gap-1 text-danger"><XCircle size={12} /> falhou</span>;
 }
 
 export default function AndamentoPage() {
@@ -351,7 +352,16 @@ export default function AndamentoPage() {
       )}
 
       {msg && <p className="mb-3 text-sm text-primary">{msg}</p>}
-      {loading && <p className="flex items-center gap-2 text-sm text-muted"><Loader2 size={14} className="animate-spin text-primary" /> Carregando...</p>}
+      {loading && (
+        <div role="status" aria-label="Carregando" className="flex gap-3 overflow-hidden">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="w-72 shrink-0 rounded-lg border border-line bg-surface p-3">
+              <Esqueleto className="mb-3 h-5 w-32" />
+              <div className="space-y-2">{Array.from({ length: 3 }).map((__, j) => <Esqueleto key={j} className="h-20" />)}</div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {!loading && dados && !dados.regua && (
         <div className="rounded-lg border border-dashed border-line bg-surface p-10 text-center text-sm text-muted">
@@ -362,7 +372,7 @@ export default function AndamentoPage() {
       {!loading && dados?.regua && (
         <>
           {dados.truncado && (
-            <div className="mb-3 flex items-start gap-2 rounded-lg bg-warning-tint p-3 text-sm text-[#854F0B]">
+            <div className="mb-3 flex items-start gap-2 rounded-lg bg-warning-tint p-3 text-sm text-warn">
               <AlertTriangle size={16} className="mt-0.5 shrink-0" />
               <span>
                 Você tem <b>{dados.totalAbertas}</b> faturas em cobrança, mas a esteira mostra só as <b>{dados.teto}</b> mais
@@ -471,7 +481,7 @@ export default function AndamentoPage() {
                       )}
                       {c.key === 'sem-coluna' && <div className="mt-0.5 text-[11px] text-muted">arraste para uma coluna</div>}
                       {c.key === 'falharam' && idsCol.length > 0 && (
-                        <button onClick={() => acao('disparar', idsCol)} disabled={busy} className="mt-2 flex w-full items-center justify-center gap-1.5 rounded border border-[#C8392F]/40 bg-danger-tint px-2 py-1 text-xs font-medium text-[#A32D2D] hover:opacity-90 disabled:opacity-60"><Send size={12} /> Reenviar todos</button>
+                        <button onClick={() => acao('disparar', idsCol)} disabled={busy} className="mt-2 flex w-full items-center justify-center gap-1.5 rounded border border-[#C8392F]/40 bg-danger-tint px-2 py-1 text-xs font-medium text-danger hover:opacity-90 disabled:opacity-60"><Send size={12} /> Reenviar todos</button>
                       )}
                     </div>
                     <div
@@ -512,24 +522,24 @@ export default function AndamentoPage() {
                             </div>
                             <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs">
                               {c.key === 'encerradas'
-                                ? <span className={`rounded-full px-2 py-0.5 font-medium ${card.status === 'PAGA' ? 'bg-success-tint text-[#0F6E56]' : 'bg-canvas text-muted'}`}>{card.status === 'PAGA' ? 'Paga' : 'Cancelada'}</span>
+                                ? <span className={`rounded-full px-2 py-0.5 font-medium ${card.status === 'PAGA' ? 'bg-success-tint text-success' : 'bg-canvas text-muted'}`}>{card.status === 'PAGA' ? 'Paga' : 'Cancelada'}</span>
                                 : <span className={p.cls}>{p.txt}</span>}
                               {c.key === 'sem-contato'
-                                ? <span className="flex items-center gap-1 text-[#854F0B]"><Phone size={12} /> sem contato</span>
+                                ? <span className="flex items-center gap-1 text-warn"><Phone size={12} /> sem contato</span>
                                 : card.automatico
-                                  ? <button type="button" onClick={(e) => { e.stopPropagation(); setHistorico({ invoiceId: card.invoiceId, nome: card.nome }); }} title="Último envio AUTOMÁTICO (régua) — ver o que foi enviado e quando" className="flex items-center gap-1 rounded hover:underline"><Bot size={13} className="text-muted" aria-label="automático" />{disparoBadge(card.automatico.status)}</button>
-                                  : <span className="flex items-center gap-1 text-muted" title="A régua ainda não enviou nada"><Bot size={13} /> sem toque ainda</span>}
+                                  ? <button type="button" onClick={(e) => { e.stopPropagation(); setHistorico({ invoiceId: card.invoiceId, nome: card.nome }); }} title="Último envio AUTOMÁTICO (régua) — ver o que foi enviado e quando" className="flex items-center gap-1 rounded hover:underline"><Bot size={13} className="text-muted" aria-label="automático" /><span className="text-[11px] font-medium uppercase text-muted">auto ·</span>{disparoBadge(card.automatico.status)}</button>
+                                  : <span className="flex items-center gap-1 text-muted" title="A régua ainda não enviou nada"><Bot size={13} /> <span className="text-[11px] font-medium uppercase">auto ·</span> sem envio ainda</span>}
                             </div>
                             {c.key !== 'encerradas' && c.key !== 'sem-contato' && (
                               card.manual
-                                ? <div className="mt-1 flex items-center gap-1 text-[11px] font-medium text-[#0F6E56]" title="Último envio manual"><Send size={11} /> MANUAL · enviado {new Date(card.manual.quando).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}{card.manual.por ? ` · ${card.manual.por}` : ''}</div>
-                                : <div className="mt-1 flex items-center gap-1 text-[11px] font-bold uppercase text-danger" title="Ninguém cobrou este cliente manualmente ainda"><Send size={11} /> MANUAL · não enviado</div>
+                                ? <div className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-success" title="Último envio manual"><Send size={11} /> MANUAL · cobrado em {new Date(card.manual.quando).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}{card.manual.por ? ` · ${card.manual.por}` : ''}</div>
+                                : <div className="mt-1 flex items-center gap-1 text-[11px] font-bold uppercase text-danger" title="Ninguém cobrou este cliente manualmente ainda"><Send size={11} /> MANUAL · ninguém cobrou ainda</div>
                             )}
                             {!dados.carteira?.visivel && dados.carteira?.todas && dados.carteira.todas.length > 1 && card.carteira && (
                               <div className="mt-1 text-[11px] text-muted">carteira: {card.carteira}</div>
                             )}
                             {card.clientePausado && <div className="mt-1 flex items-center gap-1 text-[11px] font-bold uppercase text-danger" title={card.clientePausadoMotivo ?? undefined}><PauseIcon size={11} /> Cobrança desligada</div>}
-                            {card.pausada && <div className="mt-1 flex items-center gap-1 text-[11px] font-medium text-[#854F0B]"><PauseIcon size={11} /> cobrança pausada</div>}
+                            {card.pausada && <div className="mt-1 flex items-center gap-1 text-[11px] font-medium text-warn"><PauseIcon size={11} /> cobrança pausada</div>}
                             {card.colunaManual && <div className="mt-1 text-[10px] text-muted" title="Colocado nesta coluna à mão — não segue a regra de dias">movido à mão</div>}
                             {card.promessaSituacao === 'PAUSADA' && card.promessaAte && (
                               <div className="mt-1 flex items-center gap-1 rounded bg-danger-tint px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-danger" title="A régua não cobra este cliente até a data prometida">
@@ -537,13 +547,13 @@ export default function AndamentoPage() {
                               </div>
                             )}
                             {card.promessaSituacao === 'VENCIDA' && card.promessaAte && (
-                              <div className="mt-1 text-[11px] font-medium text-[#854F0B]">Promessa não cumprida ({new Date(card.promessaAte).toLocaleDateString('pt-BR', { timeZone: 'UTC', day: '2-digit', month: '2-digit' })}) · régua retomada</div>
+                              <div className="mt-1 text-[11px] font-medium text-warn">Promessa não cumprida ({new Date(card.promessaAte).toLocaleDateString('pt-BR', { timeZone: 'UTC', day: '2-digit', month: '2-digit' })}) · régua retomada</div>
                             )}
-                            {contratoEncerrado(card.statusContrato) && <div className="mt-1 flex items-center gap-1 text-[11px] font-medium text-[#A32D2D]"><AlertTriangle size={11} /> contrato {card.statusContrato!.toLowerCase()}</div>}
+                            {contratoEncerrado(card.statusContrato) && <div className="mt-1 flex items-center gap-1 text-[11px] font-medium text-danger"><AlertTriangle size={11} /> contrato {card.statusContrato!.toLowerCase()}</div>}
                             {card.alertaSerasa ? (
-                              <div className="mt-1 flex items-center gap-1 text-[11px] font-medium text-[#A32D2D]"><AlertTriangle size={11} /> enviar ao Serasa</div>
+                              <div className="mt-1 flex items-center gap-1 text-[11px] font-medium text-danger"><AlertTriangle size={11} /> enviar ao Serasa</div>
                             ) : card.alertaRescisao ? (
-                              <div className="mt-1 flex items-center gap-1 text-[11px] font-medium text-[#854F0B]"><AlertTriangle size={11} /> rescisão pendente</div>
+                              <div className="mt-1 flex items-center gap-1 text-[11px] font-medium text-warn"><AlertTriangle size={11} /> rescisão pendente</div>
                             ) : null}
                             {!!card.tags?.length && (
                               <div className="mt-1 flex flex-wrap gap-1">
@@ -672,7 +682,7 @@ function EnviarMensagemModal({ invoiceIds, nome, onClose, onEnviado, embutido }:
           </select>
         </label>
         {oficial && (
-          <p className="mb-3 rounded border border-line bg-warning-tint p-2 text-xs text-[#854F0B]">
+          <p className="mb-3 rounded border border-line bg-warning-tint p-2 text-xs text-warn">
             WhatsApp <b>oficial</b>: a Meta só entrega texto livre se o cliente escreveu nas últimas 24h. Fora disso a mensagem falha — use a aba <b>Escolher template</b> (template aprovado) ou outro número.
           </p>
         )}
@@ -851,11 +861,11 @@ function quandoDoDisparo(d: DisparoHist): { label: string; valor: string | null 
 }
 
 const statusHist: Record<string, { txt: string; cls: string }> = {
-  ENVIADO: { txt: 'Enviado', cls: 'bg-success-tint text-[#0F6E56]' },
-  ENTREGUE: { txt: 'Entregue', cls: 'bg-success-tint text-[#0F6E56]' },
-  LIDO: { txt: 'Lido', cls: 'bg-success-tint text-[#0F6E56]' },
-  FILA: { txt: 'Na fila', cls: 'bg-warning-tint text-[#854F0B]' },
-  FALHA: { txt: 'Falhou', cls: 'bg-danger-tint text-[#A32D2D]' },
+  ENVIADO: { txt: 'Enviado', cls: 'bg-success-tint text-success' },
+  ENTREGUE: { txt: 'Entregue', cls: 'bg-success-tint text-success' },
+  LIDO: { txt: 'Lido', cls: 'bg-success-tint text-success' },
+  FILA: { txt: 'Na fila', cls: 'bg-warning-tint text-warn' },
+  FALHA: { txt: 'Falhou', cls: 'bg-danger-tint text-danger' },
   IGNORADO: { txt: 'Ignorado', cls: 'bg-canvas text-muted' },
 };
 const dataHora = (s: string | null) => (s ? new Date(s).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
@@ -895,7 +905,7 @@ function HistoricoModal({ invoiceId, nome, onClose }: { invoiceId: string; nome:
                       {(() => { const q = quandoDoDisparo(d); return <span className="ml-auto text-muted">{q.label} {dataHora(q.valor)}</span>; })()}
                     </div>
                     {d.conteudo && <p className="whitespace-pre-wrap break-words rounded bg-surface p-2 text-sm text-ink">{d.conteudo}</p>}
-                    {d.erro && <p className="mt-1.5 rounded bg-danger-tint px-2 py-1 text-xs text-[#A32D2D]"><b>Erro:</b> {d.erro}</p>}
+                    {d.erro && <p className="mt-1.5 rounded bg-danger-tint px-2 py-1 text-xs text-danger"><b>Erro:</b> {d.erro}</p>}
                   </li>
                 );
               })}

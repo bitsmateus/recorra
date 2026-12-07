@@ -9,6 +9,7 @@ import { NumeroConta } from '@/components/NumeroConta';
 import { NxWebhook } from '@/components/NxWebhook';
 import ConfirmacaoPagamento from '@/components/ConfirmacaoPagamento';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { Esqueleto } from '@/components/Esqueleto';
 
 interface Conexao { id: string; canal: string; apelido: string; numero?: string | null; ativo: boolean; status: string; instance?: string | null; origem?: string; oficial?: boolean; nxType?: string; wabaId?: string; temTokenWaba?: boolean }
 
@@ -30,9 +31,9 @@ const TIPOS_LABEL = [
   { canal: 'HTTP_GENERIC', label: 'API genérica (HTTP)', desc: '', qr: false, icon: MessageCircle },
 ];
 const statusInfo: Record<string, { label: string; cls: string; icon: typeof Wifi }> = {
-  CONECTADO: { label: 'Conectado', cls: 'bg-success-tint text-[#0F6E56]', icon: Wifi },
-  CONECTANDO: { label: 'Conectando', cls: 'bg-warning-tint text-[#854F0B]', icon: Loader2 },
-  DESCONECTADO: { label: 'Desconectado', cls: 'bg-danger-tint text-[#A32D2D]', icon: WifiOff },
+  CONECTADO: { label: 'Conectado', cls: 'bg-success-tint text-success', icon: Wifi },
+  CONECTANDO: { label: 'Conectando', cls: 'bg-warning-tint text-warn', icon: Loader2 },
+  DESCONECTADO: { label: 'Desconectado', cls: 'bg-danger-tint text-danger', icon: WifiOff },
   CONFIGURADO: { label: 'Configurado', cls: 'bg-primary-tint text-primary', icon: Wifi },
 };
 
@@ -128,7 +129,7 @@ export default function CanaisPage() {
         {outros.map((c) => <CanalCard key={c.id} c={c} onExcluir={setConfirmarExclusao} onQr={setQr} onToken={setTokenWaba} />)}
         {!loading && lista.length === 0 && <div className="col-span-full rounded-lg border border-dashed border-line py-10 text-center text-sm text-muted">Nenhum canal conectado. Use "Sincronizar canais (NX)" ou "Adicionar canal".</div>}
       </div>
-      {loading && <p className="mt-3 text-sm text-muted">Carregando...</p>}
+      {loading && <div className="mt-3 space-y-2" role="status" aria-label="Carregando">{Array.from({ length: 4 }).map((_, i) => <Esqueleto key={i} className="h-16" />)}</div>}
 
       {/* Plataformas de envio (NX Systems / API genérica) — antes ficavam em Integrações. */}
       <PlataformasEnvio />
@@ -168,13 +169,13 @@ function CanalCard({ c, onExcluir, onQr, onToken }: { c: Conexao; onExcluir: (c:
       <div className="mb-3 flex flex-wrap items-center gap-1.5 text-xs text-muted">
         <span>{tipo?.label || c.canal}</span>
         {c.origem === 'nx' && <span className="rounded-full bg-primary-tint px-1.5 py-0.5 font-medium text-primary">NX</span>}
-        {c.oficial === true && <span className="rounded-full bg-success-tint px-1.5 py-0.5 font-medium text-[#0F6E56]">Oficial (WABA)</span>}
+        {c.oficial === true && <span className="rounded-full bg-success-tint px-1.5 py-0.5 font-medium text-success">Oficial (WABA)</span>}
         {c.oficial === false && c.origem === 'nx' && <span className="rounded-full bg-canvas px-1.5 py-0.5 font-medium text-muted">Não oficial</span>}
       </div>
       <div className="flex items-center justify-between">
         <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${si.cls}`}><SIcon size={12} className={c.status === 'CONECTANDO' ? 'animate-spin' : ''} /> {si.label}</span>
         {onToken && c.origem === 'nx' && c.oficial === true && (
-          <button onClick={() => onToken(c)} title="Token da WABA, usado para gerenciar templates" className={`flex items-center gap-1 text-xs font-medium hover:underline ${c.temTokenWaba ? 'text-[#0F6E56]' : 'text-primary'}`}>
+          <button onClick={() => onToken(c)} title="Token da WABA, usado para gerenciar templates" className={`flex items-center gap-1 text-xs font-medium hover:underline ${c.temTokenWaba ? 'text-success' : 'text-primary'}`}>
             <KeyRound size={12} /> {c.temTokenWaba ? 'Token da WABA ✓' : 'Token da WABA'}
           </button>
         )}

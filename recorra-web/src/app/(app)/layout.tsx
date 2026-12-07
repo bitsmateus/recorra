@@ -172,7 +172,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const dockBtn = (opts: { label: string; icon: LucideIcon; href?: string; onClick?: () => void; on?: boolean; key?: string }) => {
     const Icon = opts.icon;
     const cls = `group relative grid h-10 w-10 shrink-0 place-items-center rounded-full transition duration-300 ease-glass ${opts.on ? 'bg-pill text-pill-on' : 'text-muted hover:bg-canvas hover:text-ink'}`;
-    const dica = (
+    // Com um menu aberto a dica some: o balão cobria o primeiro item do painel.
+    const dica = aberto ? null : (
       <span className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 hidden -translate-y-1/2 whitespace-nowrap rounded-full bg-pill px-3 py-1 text-xs font-medium text-pill-on opacity-0 shadow-lg transition group-hover:opacity-100 md:block">{opts.label}</span>
     );
     return opts.href ? (

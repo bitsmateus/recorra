@@ -23,8 +23,8 @@ interface Message {
 }
 
 const statusColor: Record<string, string> = {
-  ABERTA: 'bg-success-tint text-[#0F6E56]',
-  PENDENTE: 'bg-warning-tint text-[#854F0B]',
+  ABERTA: 'bg-success-tint text-success',
+  PENDENTE: 'bg-warning-tint text-warn',
   RESOLVIDA: 'bg-canvas text-muted',
 };
 

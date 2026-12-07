@@ -17,6 +17,7 @@ const config: Config = {
         accent: { DEFAULT: 'var(--accent)', on: 'var(--on-accent)' },
         success: { DEFAULT: 'var(--good)', tint: 'var(--success-tint)' },
         warning: { DEFAULT: '#F0A93B', tint: 'var(--warning-tint)' },
+        warn: 'var(--warn-text)',
         danger: { DEFAULT: 'var(--bad)', tint: 'var(--danger-tint)' },
         ink: 'var(--ink)',
         muted: 'var(--muted)',

@@ -7,6 +7,8 @@ import { api } from '@/lib/api';
 import { PageTitle, Metric, brl } from '@/components/ui';
 import { MeuPainel } from '@/components/MeuPainel';
 import { OperadoresDashboard } from '@/components/OperadoresDashboard';
+import { useLargura, eixoY, rotuloEixo } from '@/lib/grafico';
+import { Esqueleto, EsqueletoPagina, EsqueletoLinhas } from '@/components/Esqueleto';
 import { PERIODOS, PeriodoChave, intervaloDe, rotuloPeriodo } from '@/lib/periodo';
 
 interface Resumo {
@@ -108,7 +110,7 @@ function AgingCard({ titulo, grupo, cor }: { titulo: string; grupo?: AgingGrupo;
                 <td className="tabular py-2 text-right text-muted">{l.pct}%</td>
               </tr>
             ))}
-            {!grupo && <tr><td colSpan={5} className="py-6 text-center text-muted">Carregando...</td></tr>}
+            {!grupo && <EsqueletoLinhas colunas={5} linhas={4} />}
           </tbody>
         </table>
       </div>
@@ -121,7 +123,7 @@ function BarraCanal({ c }: { c: CanalLinha }) {
   const partes = [
     { n: c.entregues, cor: '#2C6BC8', nome: 'entregues' },
     { n: c.enviados - c.entregues, cor: '#8FB4EA', nome: 'enviados' },
-    { n: c.falhas, cor: '#EF4444', nome: 'falhas' },
+    { n: c.falhas, cor: 'var(--bad)', nome: 'falhas' },
     { n: c.fila, cor: '#F0A93B', nome: 'na fila' },
     { n: c.ignorados, cor: '#7A817C', nome: 'ignorados' },
   ].filter((p) => p.n > 0);
@@ -186,7 +188,7 @@ function CanaisCard({ dados, rotulo }: { dados: Canais | null; rotulo: string })
           </div>
 
           <div className="mt-4 flex flex-wrap gap-3 border-t border-line pt-3 text-[10px] text-muted">
-            {[['#2C6BC8', 'Entregues'], ['#8FB4EA', 'Enviados'], ['#EF4444', 'Falhas'], ['#F0A93B', 'Na fila'], ['#7A817C', 'Ignorados']].map(([cor, nome]) => (
+            {[['#2C6BC8', 'Entregues'], ['#8FB4EA', 'Enviados'], ['var(--bad)', 'Falhas'], ['#F0A93B', 'Na fila'], ['#7A817C', 'Ignorados']].map(([cor, nome]) => (
               <span key={nome} className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: cor }} /> {nome}</span>
             ))}
           </div>
@@ -197,14 +199,15 @@ function CanaisCard({ dados, rotulo }: { dados: Canais | null; rotulo: string })
 }
 
 function SerieChart({ serie, meses, onMeses }: { serie: SerieMes[]; meses: number; onMeses: (n: number) => void }) {
-  const w = 560, h = 200, pad = 32;
-  const max = Math.max(1, ...serie.flatMap((s) => [s.previsto, s.recebido]));
-  const x = (i: number) => pad + (i * (w - pad * 2)) / Math.max(1, serie.length - 1);
-  const y = (v: number) => h - pad - (v / max) * (h - pad * 2);
+  const [boxRef, w] = useLargura<HTMLDivElement>(360);
+  const h = 220, padL = 56, padR = 16, padTop = 14, padBottom = 30;
+  const { max, ticks } = eixoY(Math.max(1, ...serie.flatMap((s) => [s.previsto, s.recebido])), 4);
+  const x = (i: number) => padL + (i * (w - padL - padR)) / Math.max(1, serie.length - 1);
+  const y = (v: number) => h - padBottom - (v / max) * (h - padTop - padBottom);
   const linha = (key: 'previsto' | 'recebido') => serie.map((s, i) => `${i === 0 ? 'M' : 'L'} ${x(i)} ${y(s[key])}`).join(' ');
-  const area = serie.length ? `${linha('recebido')} L ${x(serie.length - 1)} ${h - pad} L ${x(0)} ${h - pad} Z` : '';
+  const area = serie.length ? `${linha('recebido')} L ${x(serie.length - 1)} ${h - padBottom} L ${x(0)} ${h - padBottom} Z` : '';
   // Com 12+ meses os rótulos se encavalam; mostra um sim, um não.
-  const passo = serie.length > 8 ? 2 : 1;
+  const passo = Math.max(1, Math.ceil(serie.length / Math.max(2, Math.floor((w - padL) / 52))));
 
   return (
     <div className="rounded-lg border border-line bg-surface p-4">
@@ -228,19 +231,25 @@ function SerieChart({ serie, meses, onMeses }: { serie: SerieMes[]; meses: numbe
           </div>
         </div>
       </div>
-      <div className="w-full overflow-x-auto">
+      <div ref={boxRef} className="w-full">
         {serie.length === 0 ? (
-          <p className="py-16 text-center text-sm text-muted">Carregando...</p>
+          <Esqueleto className="h-48" />
         ) : (
-          <svg viewBox={`0 0 ${w} ${h}`} className="h-52 w-full min-w-[420px]">
-            <path d={area} fill="#2C6BC8" opacity={0.08} />
+          <svg width={w} height={h} className="block">
+            {ticks.map((v) => (
+              <g key={v}>
+                <line x1={padL} x2={w - padR} y1={y(v)} y2={y(v)} stroke="var(--line)" strokeWidth={1} />
+                <text x={padL - 6} y={y(v) + 3} textAnchor="end" className="fill-muted text-[11px]">{rotuloEixo(v)}</text>
+              </g>
+            ))}
+            <path d={area} fill="var(--serie-regua)" opacity={0.1} />
             <path d={linha('previsto')} fill="none" stroke="#7C3AED" strokeWidth={2} strokeDasharray="4 4" />
-            <path d={linha('recebido')} fill="none" stroke="#2C6BC8" strokeWidth={2.5} />
+            <path d={linha('recebido')} fill="none" stroke="var(--serie-regua)" strokeWidth={2.5} />
             {serie.map((s, i) => (
               <g key={s.mes}>
                 <title>{`${s.label}: ${brl(s.recebido)} recebido de ${brl(s.previsto)} previsto`}</title>
-                <circle cx={x(i)} cy={y(s.recebido)} r={serie.length > 12 ? 2 : 3.5} fill="#2C6BC8" />
-                {i % passo === 0 && <text x={x(i)} y={h - pad + 16} textAnchor="middle" className="fill-muted text-[10px]">{s.label}</text>}
+                <circle cx={x(i)} cy={y(s.recebido)} r={serie.length > 12 ? 2 : 3.5} fill="var(--serie-regua)" />
+                {i % passo === 0 && <text x={x(i)} y={h - padBottom + 16} textAnchor="middle" className="fill-muted text-[11px]">{s.label}</text>}
               </g>
             ))}
           </svg>
@@ -279,7 +288,7 @@ function OnboardingCard() {
 export default function DashboardPage() {
   const [quem, setQuem] = useState<{ nome: string; role: string; telas: string[] } | null>(null);
   useEffect(() => { api<{ nome: string; role: string; telas: string[] }>('/usuarios/me').then(setQuem).catch(() => setQuem({ nome: '', role: '', telas: [] })); }, []);
-  if (!quem) return <div className="text-sm text-muted">Carregando…</div>;
+  if (!quem) return <EsqueletoPagina />;
   const proprio = (quem.role === 'OPERADOR' || quem.role === 'LEITURA') && !quem.telas.includes('relatorios');
   return proprio ? <MeuPainel nome={quem.nome} /> : <DashboardGeral />;
 }
@@ -361,9 +370,9 @@ function DashboardGeral() {
       {data && (
         <>
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-            <Metric label="Inadimplência" value={brl(data.inadimplencia.valor)} accent="#EF4444" />
-            <Metric label="Recuperado no período" value={brl(data.recuperadoMes.valor)} accent="#0F6E56" />
-            <Metric label="Taxa de recuperação" value={`${data.taxaRecuperacao}%`} accent="#2C6BC8" />
+            <Metric label="Inadimplência" value={brl(data.inadimplencia.valor)} accent="var(--bad)" />
+            <Metric label="Recuperado no período" value={brl(data.recuperadoMes.valor)} accent="var(--good)" />
+            <Metric label="Taxa de recuperação" value={`${data.taxaRecuperacao}%`} accent="var(--primary)" />
             <Metric label="Disparos no período" value={num(data.disparosMes)} />
           </div>
           <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-4">
@@ -375,7 +384,7 @@ function DashboardGeral() {
 
           <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
             <AgingCard titulo="Contas a receber em aberto" grupo={aging?.emAberto} cor="var(--primary)" />
-            <AgingCard titulo="Contas a receber vencidas" grupo={aging?.vencidas} cor="#EF4444" />
+            <AgingCard titulo="Contas a receber vencidas" grupo={aging?.vencidas} cor="var(--bad)" />
           </div>
 
           <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -386,7 +395,7 @@ function DashboardGeral() {
           <OperadoresDashboard query={query} rotulo={rotulo} />
         </>
       )}
-      {!data && !erro && <p className="text-sm text-muted">Carregando...</p>}
+      {!data && !erro && <EsqueletoPagina />}
     </div>
   );
 }
