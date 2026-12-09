@@ -5,6 +5,8 @@ import { DispatchService } from '@/modules/dunning/dispatch.service';
 import { PaymentProviderFactory } from '@/modules/payments/payment-provider.factory';
 import { ConnectorFactory } from '@/modules/connectors/connector.factory';
 import { DispatchQueue } from '@/queue/dispatch-queue';
+import { CidadeEnvioService } from '@/modules/channels/cidade-envio.service';
+import { cidadeDesligada, contaDaCidade } from '@/modules/channels/cidade-envio';
 import { parseDateFilter } from '@/common/util/parse';
 import { channelChain } from '@/modules/dunning/fallback';
 import { resolverBotoesParaEnvio, erroMapeamentoBotoes, BotaoMapeado } from '@/modules/channels/meta-graph';
@@ -191,6 +193,7 @@ export class CampaignsService {
     private readonly factory: PaymentProviderFactory,
     private readonly connectors: ConnectorFactory,
     private readonly dispatchQueue: DispatchQueue,
+    private readonly cidades: CidadeEnvioService,
   ) {}
 
   /** Conta entregues/fila/falha de uma run a partir do status ATUAL dos disparos. */
@@ -833,6 +836,9 @@ export class CampaignsService {
     // Só os APTOS a receber (mesma regra da prévia) — evita enfileirar disparos que
     // o worker só ignoraria (sem canal/opt-out) e desalinhar prévia × envio real.
     publico = await this.filtrarAptos(tenantId, publico, camp.tipoEnvio, this.canaisDaCampanha(camp));
+    // Disparos por cidade: tira quem é de cidade com disparos desligados; o número sai pela cidade (abaixo).
+    const rotaCidade = await this.cidades.contexto(tenantId, { semCache: true });
+    publico = publico.filter((c) => !cidadeDesligada(rotaCidade, c.cidade));
     // "Sempre ativa": envia só para quem ainda NÃO foi de fato atendido nesta campanha.
     // Dedupe pelo DISPARO efetivo (não pelo recipient): quem só teve FALHA/IGNORADO
     // volta a ser tentado quando o cadastro for corrigido.
@@ -862,6 +868,8 @@ export class CampaignsService {
     const canalCampanha = camp.canal ?? 'WHATSAPP_CLOUD';
     for (const cliente of publico) {
       try {
+        // Número da cidade do cliente passa por cima do número da campanha (só WhatsApp).
+        const contaCidade = contaDaCidade(rotaCidade, cliente.cidade, canalCampanha);
         // Opt-out (LGPD): para LEMBRETE/MENSAGEM checa o canal único da campanha.
         // Na RÉGUA cada passo tem seu canal, então o opt-out é checado por passo (abaixo).
         if (camp.tipoEnvio !== 'REGUA' && await this.optOut(cliente.id, canalCampanha)) { ignorados++; continue; }
@@ -890,8 +898,8 @@ export class CampaignsService {
             const d = await this.prisma.messageDispatch.create({
               data: {
                 tenantId, customerId: cliente.id, invoiceId: inv.id, campaignId: camp.id, origem: 'CAMPANHA',
-                canal: canalCampanha,
-                channelAccountId: camp.channelAccountId ?? undefined,
+                canal: contaCidade?.canal ?? canalCampanha,
+                channelAccountId: contaCidade?.id ?? camp.channelAccountId ?? undefined,
                 templateName: usaTpl ? camp.templateNome : undefined,
                 templateParams: paramsLembrete,
                 templateBotoes: usaTpl ? this.resolverBotoes(camp.templateBotoes, cliente, inv) : undefined,
@@ -941,8 +949,8 @@ export class CampaignsService {
           const d = await this.prisma.messageDispatch.create({
             data: {
               tenantId, customerId: cliente.id, invoiceId: inv?.id, campaignId: camp.id, origem: 'CAMPANHA',
-              canal: canalCampanha,
-              channelAccountId: camp.channelAccountId ?? undefined,
+              canal: contaCidade?.canal ?? canalCampanha,
+              channelAccountId: contaCidade?.id ?? camp.channelAccountId ?? undefined,
               templateName: usaTemplate ? camp.templateNome : undefined,
               templateParams,
               templateBotoes: usaTemplate ? this.resolverBotoes(camp.templateBotoes, cliente, inv) : undefined,
@@ -974,14 +982,16 @@ export class CampaignsService {
 
           for (const step of camp.rule.steps) {
             const usaTpl = !!step.templateName;
+            const contaPasso = contaDaCidade(rotaCidade, cliente.cidade, step.canal);
+            const canalPasso = contaPasso?.canal ?? step.canal;
             const paramsStep = usaTpl ? (step.templateParams ?? []).map((tok) => this.render(tok, cliente, invRegua)) : [];
             const d = await this.prisma.messageDispatch.create({
               data: {
                 tenantId, customerId: cliente.id, invoiceId: invRegua?.id, campaignId: camp.id, origem: 'CAMPANHA',
-                canal: step.canal, channelAccountId: step.channelAccountId ?? undefined,
+                canal: canalPasso, channelAccountId: contaPasso?.id ?? step.channelAccountId ?? undefined,
                 // A cadeia precisa conter principal + fallbacks. O worker verifica
                 // o opt-out no envio e escolhe o primeiro canal permitido.
-                cadeiaCanais: channelChain(step.canal, step.canaisFallback) as ChannelType[],
+                cadeiaCanais: channelChain(canalPasso, step.canaisFallback) as ChannelType[],
                 template: step.template,
                 templateName: usaTpl ? step.templateName : undefined,
                 templateParams: paramsStep,

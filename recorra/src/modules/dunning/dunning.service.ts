@@ -2,6 +2,8 @@ import { BadRequestException, Injectable, Logger, NotFoundException } from '@nes
 import { ChannelType, DispatchOrigem, DunningRule, DunningStep, SourceSystem } from '@prisma/client';
 import { PrismaService } from '@/common/prisma/prisma.service';
 import { ChannelFactory } from '@/modules/channels/channel.factory';
+import { CidadeEnvioService } from '@/modules/channels/cidade-envio.service';
+import { cidadeDesligada, contaDaCidade, RoteamentoCidade } from '@/modules/channels/cidade-envio';
 import { ConnectorFactory } from '@/modules/connectors/connector.factory';
 import { RiskScoringService } from '@/modules/risk/risk-scoring.service';
 import { renderTemplate, renderPositional, money, dateBR } from './template.util';
@@ -46,6 +48,7 @@ export class DunningService {
     private readonly risk: RiskScoringService,
     private readonly payments: PaymentProviderFactory,
     private readonly connectors: ConnectorFactory,
+    private readonly cidades: CidadeEnvioService,
   ) {}
 
   /** O passo referencia dado de pagamento ({{pix}}/{{boleto}}/{{link}}) em algum lugar? */
@@ -118,6 +121,8 @@ export class DunningService {
     ]);
     const usarFaixaRisco = tenant.usarFaixaRisco !== false;
     const faixaPorCliente = new Map<string, string>();
+    // Disparos por cidade: número da cidade e cidades com disparos desligados (lido sem cache).
+    const rotaCidade = await this.cidades.contexto(tenantId, { semCache: true });
 
     let enfileirados = 0;
     // Promessa de pagamento em vigor (até a data prometida, inclusive): a régua não cobra.
@@ -141,6 +146,7 @@ export class DunningService {
       if (!rule) continue;
 
       const steps = rule.steps.filter((s) => s.offsetDias === diffDias);
+      const cidadeOff = cidadeDesligada(rotaCidade, invoice.customer.cidade);
       for (const step of steps) {
         if (step.canal === 'WEBHOOK') {
           // Alerta a sistema externo: não é contato com o cliente, então não passa por opt-out,
@@ -148,12 +154,14 @@ export class DunningService {
           if (await this.enqueueWebhook(tenantId, invoice, step, rule)) enfileirados++;
           continue;
         }
+        // Cidade com disparos desligados: a régua não fala com o cliente (o webhook acima segue).
+        if (cidadeOff) continue;
         if (await this.jaDisparadoHoje(tenantId, invoice.id, step.canal, ref)) continue;
         if (await this.optOut(invoice.customerId, step.canal)) continue;
         if (!(await this.dentroLimiteDiario(tenantId, invoice.customerId, rule.maxMsgsDia, ref))) continue;
 
         const quando = this.proximoEspacado(cursor, tenant.timezone, rule);
-        await this.enqueueDispatch(tenantId, tenant.timezone, invoice, step, rule, { agendadoPara: quando });
+        await this.enqueueDispatch(tenantId, tenant.timezone, invoice, step, rule, { agendadoPara: quando, rotaCidade });
         enfileirados++;
       }
     }
@@ -212,10 +220,11 @@ export class DunningService {
   private async enqueueDispatch(
     tenantId: string,
     timezone: string,
-    invoice: { id: string; customerId: string; valor: unknown; vencimento: Date; pixCopiaCola: string | null; boletoLinha?: string | null; boletoUrl?: string | null; linkPagamento: string | null; externalId?: string | null; providerAccountId?: string | null; sourceSystem?: SourceSystem | null; sourceExternalId?: string | null; customer: { nome: string; contrato: string | null } },
+    invoice: { id: string; customerId: string; valor: unknown; vencimento: Date; pixCopiaCola: string | null; boletoLinha?: string | null; boletoUrl?: string | null; linkPagamento: string | null; externalId?: string | null; providerAccountId?: string | null; sourceSystem?: SourceSystem | null; sourceExternalId?: string | null; customer: { nome: string; contrato: string | null; cidade?: string | null } },
     step: DunningStep,
     rule: RuleWithSteps,
-    opts?: { imediato?: boolean; agendadoPara?: Date; userId?: string | null },
+    // rotaCidade: roteamento já carregado (rodada da régua). contaFixa: o operador escolheu a conta, a cidade não troca.
+    opts?: { imediato?: boolean; agendadoPara?: Date; userId?: string | null; rotaCidade?: RoteamentoCidade; contaFixa?: boolean },
   ) {
     // Com operador = envio manual (esteira/cliente); sem = rodada automática da régua.
     const origem: DispatchOrigem = opts?.userId ? 'MANUAL' : 'REGUA';
@@ -264,7 +273,9 @@ export class DunningService {
     //  2) qualquer conta ativa do canal gravado;
     //  3) qualquer conta WhatsApp ativa do tenant (família intercambiável) —
     //     cobre régua velha apontando pra um provedor de WhatsApp desativado.
-    const conta = await this.resolverContaEnvio(tenantId, step);
+    // Disparos por cidade: o número da cidade do cliente passa por cima do número da etapa.
+    const rotaCidade = opts?.contaFixa ? null : opts?.rotaCidade ?? await this.cidades.contexto(tenantId);
+    const conta = contaDaCidade(rotaCidade, invoice.customer.cidade, step.canal) ?? await this.resolverContaEnvio(tenantId, step);
     const canalEfetivo = (conta?.canal ?? step.canal) as ChannelType;
     const channelAccountId = conta?.id ?? step.channelAccountId ?? undefined;
 
@@ -485,7 +496,7 @@ export class DunningService {
         if (invoice.status === 'PAGA' || invoice.status === 'CANCELADA') throw new BadRequestException('Fatura não está em aberto.');
         if (invoice.gestaoCobranca === 'PAUSADA') throw new BadRequestException('Cobrança pausada para esta fatura — retome antes de disparar.');
         const quando = this.proximoEspacado(cursor, tenant.timezone, rule);
-        await this.enqueueDispatch(tenantId, tenant.timezone, invoice, stepComConta, rule, { agendadoPara: quando, userId });
+        await this.enqueueDispatch(tenantId, tenant.timezone, invoice, stepComConta, rule, { agendadoPara: quando, userId, contaFixa: true });
         enfileirados++;
       } catch (e) {
         erros.push({ id, erro: e instanceof Error ? e.message : String(e) });

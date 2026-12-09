@@ -5,11 +5,16 @@ import { RolesGuard } from '@/common/auth/roles.guard';
 import { Roles } from '@/common/auth/roles.decorator';
 import { TenantId } from '@/common/auth/current-user.decorator';
 import { ConnectionsService } from './connections.service';
+import { CidadeEnvioService } from './cidade-envio.service';
+import { DisparosPorCidadeDto } from './cidade-envio.dto';
 
 @Controller('canais')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class ConnectionsController {
-  constructor(private readonly connections: ConnectionsService) {}
+  constructor(
+    private readonly connections: ConnectionsService,
+    private readonly cidades: CidadeEnvioService,
+  ) {}
 
   @Get()
   list(@TenantId() tenantId: string) {
@@ -20,6 +25,18 @@ export class ConnectionsController {
   @Roles('OWNER', 'ADMIN', 'FINANCEIRO')
   criar(@TenantId() tenantId: string, @Body() dto: { canal: ChannelType; apelido: string; credentials?: Record<string, unknown> }) {
     return this.connections.criar(tenantId, dto);
+  }
+
+  /** Disparos por cidade: qual número de WhatsApp atende cada cidade, e cidades com disparos desligados. */
+  @Get('disparos-por-cidade')
+  disparosPorCidade(@TenantId() tenantId: string) {
+    return this.cidades.obter(tenantId);
+  }
+
+  @Put('disparos-por-cidade')
+  @Roles('OWNER', 'ADMIN', 'FINANCEIRO')
+  salvarDisparosPorCidade(@TenantId() tenantId: string, @Body() dto: DisparosPorCidadeDto) {
+    return this.cidades.salvar(tenantId, dto);
   }
 
   @Post('testar')

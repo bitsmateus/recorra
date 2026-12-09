@@ -16,8 +16,8 @@ export interface HelpTopic {
  * vigente do produto. Mudanças funcionais precisam atualizar este arquivo ou o
  * changelog da Central de Ajuda; o CI valida essa obrigação por commit.
  */
-export const HELP_CATALOG_VERSION = '2026.11.16';
-export const HELP_CATALOG_UPDATED_AT = '16/11/2026';
+export const HELP_CATALOG_VERSION = '2026.12.09';
+export const HELP_CATALOG_UPDATED_AT = '09/12/2026';
 
 export const HELP_TOPICS: HelpTopic[] = [
   {
@@ -281,6 +281,24 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Mensagens de bot/IA e as enviadas pelo próprio NX Cobranças pelo NX não contam como contato manual. A janela "Webhook do chat" mostra as últimas transferências e conversas registradas, para conferir se a integração está funcionando.',
       'A caixa de entrada do NX Cobranças responde pelo mesmo número em que o cliente escreveu.',
     ],
+  },
+  {
+    id: 'disparos-por-cidade', section: 'Comunicação', title: 'Disparos por cidade (um número por cidade)',
+    summary: 'Para quem atende mais de uma cidade: cada cidade sai pelo seu número de WhatsApp, e dá para manter os disparos de uma cidade desligados.',
+    steps: ['Abra Comunicação > Canais.', 'Localize Disparos por cidade.', 'Marque Separar os disparos por cidade.', 'Em cada cidade, escolha o número que envia (ou deixe Número padrão).', 'Para segurar uma cidade, desmarque Ligados na coluna Disparos.', 'Salve a configuração.'],
+    rules: [
+      'Vem desligado por padrão. Desligado, nada muda: cada envio sai pelo número da etapa da régua ou da campanha, como antes.',
+      'A cidade é a do cadastro do cliente (vem do gateway/ERP na sincronização, da importação ou do cadastro manual). A comparação ignora acentos e maiúsculas: "São José" e "SAO JOSE" são a mesma cidade.',
+      'Ligado, o número da cidade passa por cima do número escolhido na etapa da régua e na campanha. Vale só para WhatsApp; e-mail e SMS seguem como estão.',
+      'Cliente sem cidade, ou de uma cidade sem número escolhido, sai pelo número padrão (o da régua/campanha). A tela mostra quantos clientes estão sem cidade.',
+      'Se o número escolhido para a cidade for removido ou desligado, o envio volta para o número padrão em vez de falhar.',
+      'Cidade com disparos desligados: a régua automática, as campanhas e a confirmação de pagamento não enviam para os clientes dela. O que já estava na fila é marcado como Ignorado com o motivo "Disparos desligados para a cidade". Ao religar, a régua volta a cobrar do ponto em que cada fatura estiver, sem mandar as mensagens acumuladas.',
+      'O passo Webhook da régua continua saindo mesmo com a cidade desligada, porque avisa um sistema externo e não fala com o cliente.',
+      'Envio manual do operador (Disparar agora, mensagem escrita, lote com template) não é bloqueado pela cidade desligada. Quando o operador escolhe a conta, ela é respeitada; nos demais envios manuais, vale o número da cidade.',
+      'O template precisa estar aprovado no WhatsApp (WABA) de cada número usado.',
+      'Mudanças valem para os próximos envios; o envio que já está saindo pode levar até 30 segundos para seguir a configuração nova.',
+    ],
+    keywords: ['cidade', 'número', 'filial', 'duas cidades', 'desligar cidade', 'roteamento'],
   },
   {
     id: 'confirmacao-pagamento', section: 'Comunicação', title: 'Confirmação automática de pagamento',

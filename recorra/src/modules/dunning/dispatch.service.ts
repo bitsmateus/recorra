@@ -2,6 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ChannelType } from '@prisma/client';
 import { PrismaService } from '@/common/prisma/prisma.service';
 import { ChannelFactory } from '@/modules/channels/channel.factory';
+import { CidadeEnvioService } from '@/modules/channels/cidade-envio.service';
+import { cidadeDesligada, contaDaCidade } from '@/modules/channels/cidade-envio';
 import type { MessageChannel } from '@/modules/channels/message-channel.interface';
 import { nextChannel } from './fallback';
 import { safeHttpAgents } from '@/common/net/safe-http';
@@ -21,6 +23,7 @@ export class DispatchService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly channels: ChannelFactory,
+    private readonly cidades: CidadeEnvioService,
   ) {}
 
   async processOne(dispatchId: string): Promise<'ENVIADO' | 'FALHA' | 'IGNORADO' | 'PULADO'> {
@@ -34,6 +37,18 @@ export class DispatchService {
     if (d.campaignId) {
       const camp = await this.prisma.campaign.findUnique({ where: { id: d.campaignId }, select: { status: true } });
       if (camp?.status === 'PAUSADA') return 'PULADO';
+    }
+
+    // Disparos por cidade (revalidado no envio: cobre o que entrou na fila antes da
+    // configuração e o fallback de canal, que zera a conta). Envio MANUAL é escolha do
+    // operador: nem o desligamento da cidade nem a troca de número se aplicam.
+    const rotaCidade = d.origem === 'MANUAL' ? null : await this.cidades.contexto(d.tenantId);
+    const cidadeOff = cidadeDesligada(rotaCidade, d.customer?.cidade);
+    if (cidadeOff) {
+      // IGNORADO (e não segurar na fila): ao religar a cidade, a régua volta a cobrar
+      // do ponto em que estiver, sem despejar de uma vez mensagens velhas acumuladas.
+      await this.marcar(d.id, 'IGNORADO', `Disparos desligados para a cidade ${cidadeOff} (Canais › Disparos por cidade)`);
+      return 'IGNORADO';
     }
 
     // Opt-out no momento do envio (cobre revogação após o enfileiramento). Se o
@@ -110,7 +125,17 @@ export class DispatchService {
     // sem ele, marca FALHA com o motivo — o disparo para e aparece no painel.
     let channel: MessageChannel;
     try {
-      channel = await this.channels.forTenantChannel(d.tenantId, d.canal, (d as { channelAccountId?: string | null }).channelAccountId);
+      // Número da cidade do cliente passa por cima do número gravado no disparo.
+      let canalEnvio: ChannelType = d.canal;
+      let contaEnvio = (d as { channelAccountId?: string | null }).channelAccountId ?? null;
+      const contaCidade = contaDaCidade(rotaCidade, d.customer?.cidade, d.canal);
+      if (contaCidade && contaCidade.id !== contaEnvio) {
+        canalEnvio = contaCidade.canal;
+        contaEnvio = contaCidade.id;
+        // Grava a conta real: relatórios por número e o fallback partem dela.
+        await this.prisma.messageDispatch.update({ where: { id: d.id }, data: { canal: canalEnvio, channelAccountId: contaEnvio } });
+      }
+      channel = await this.channels.forTenantChannel(d.tenantId, canalEnvio, contaEnvio);
     } catch (e) {
       const motivo = e instanceof Error ? e.message : 'Canal indisponível';
       if (await this.tentarFallback(d, [motivo])) throw new Error(`fallback: ${motivo}`);

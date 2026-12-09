@@ -8,6 +8,7 @@ import PlataformasEnvio from '@/components/PlataformasEnvio';
 import { NumeroConta } from '@/components/NumeroConta';
 import { NxWebhook } from '@/components/NxWebhook';
 import ConfirmacaoPagamento from '@/components/ConfirmacaoPagamento';
+import DisparosPorCidade from '@/components/DisparosPorCidade';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Esqueleto } from '@/components/Esqueleto';
 
@@ -133,6 +134,9 @@ export default function CanaisPage() {
 
       {/* Plataformas de envio (NX Systems / API genérica) — antes ficavam em Integrações. */}
       <PlataformasEnvio />
+
+      {/* Número de WhatsApp por cidade e cidades com disparos desligados. */}
+      <DisparosPorCidade />
 
       {/* Mensagem automática de "pagamento recebido" (texto e canal configuráveis). */}
       <ConfirmacaoPagamento />
