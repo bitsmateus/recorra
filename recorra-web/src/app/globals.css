@@ -145,6 +145,16 @@ html.dark .backdrop-wash {
   -webkit-backdrop-filter: var(--blur);
   backdrop-filter: var(--blur);
 }
+/*
+ * Menu aberto dentro de um cartão (o "fixed inset-0" que fecha ao clicar fora):
+ * o backdrop-filter do cartão cria um contexto de empilhamento e vira a referência
+ * do `fixed`. Com ele, o menu ficava por baixo do cartão seguinte e o clique fora
+ * não fechava. Enquanto o menu está aberto, o cartão fica sem o desfoque.
+ */
+.bg-surface:has(.fixed.inset-0) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
 .glass {
   background: var(--glass);
   border: 1px solid var(--line);
