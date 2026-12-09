@@ -8,6 +8,7 @@ import { api, papelAtual } from '@/lib/api';
 import { PageTitle, brl } from '@/components/ui';
 import { Timeline } from '@/components/Timeline';
 import { Esqueleto } from '@/components/Esqueleto';
+import { DiagnosticoEnvio } from '@/components/DiagnosticoEnvio';
 
 interface Card {
   invoiceId: string; customerId: string; nome: string; valor: number;
@@ -113,6 +114,7 @@ export default function AndamentoPage() {
   const [arrastando, setArrastando] = useState<string | null>(null);
   const podeEditarColunas = ['OWNER', 'ADMIN', 'FINANCEIRO'].includes(papelAtual() ?? '');
   const [historico, setHistorico] = useState<{ invoiceId: string; nome: string } | null>(null);
+  const [diagnostico, setDiagnostico] = useState<{ invoiceId: string; nome: string } | null>(null);
   const [notaDe, setNotaDe] = useState<{ customerId: string; nome: string; invoiceId?: string } | null>(null);
   // Mensagem escrita pelo operador: para as selecionadas (null = usa a seleção) ou um card só.
   const [mensagemPara, setMensagemPara] = useState<{ ids: string[]; nome?: string } | null>(null);
@@ -528,7 +530,7 @@ export default function AndamentoPage() {
                                 ? <span className="flex items-center gap-1 text-warn"><Phone size={12} /> sem contato</span>
                                 : card.automatico
                                   ? <button type="button" onClick={(e) => { e.stopPropagation(); setHistorico({ invoiceId: card.invoiceId, nome: card.nome }); }} title="Último envio AUTOMÁTICO (régua) — ver o que foi enviado e quando" className="flex items-center gap-1 rounded hover:underline"><Bot size={13} className="text-muted" aria-label="automático" /><span className="text-[11px] font-medium uppercase text-muted">auto ·</span>{disparoBadge(card.automatico.status)}</button>
-                                  : <span className="flex items-center gap-1 text-muted" title="A régua ainda não enviou nada"><Bot size={13} /> <span className="text-[11px] font-medium uppercase">auto ·</span> sem envio ainda</span>}
+                                  : <button type="button" onClick={(e) => { e.stopPropagation(); setDiagnostico({ invoiceId: card.invoiceId, nome: card.nome }); }} title="A régua ainda não enviou nada. Clique para ver por quê." className="flex items-center gap-1 rounded text-muted hover:text-primary"><Bot size={13} /> <span className="text-[11px] font-medium uppercase">auto ·</span> sem envio ainda <span className="font-medium text-primary underline-offset-2 hover:underline">· por quê?</span></button>}
                             </div>
                             {c.key !== 'encerradas' && c.key !== 'sem-contato' && (
                               card.manual
@@ -578,7 +580,8 @@ export default function AndamentoPage() {
         </>
       )}
 
-      {historico && <HistoricoModal invoiceId={historico.invoiceId} nome={historico.nome} onClose={() => setHistorico(null)} />}
+      {historico && <HistoricoModal invoiceId={historico.invoiceId} nome={historico.nome} onClose={() => setHistorico(null)} onDiagnostico={() => { setDiagnostico(historico); setHistorico(null); }} />}
+      {diagnostico && <DiagnosticoEnvio invoiceId={diagnostico.invoiceId} nome={diagnostico.nome} onClose={() => setDiagnostico(null)} />}
       {notaDe && (
         <TimelineModal
           customerId={notaDe.customerId} nome={notaDe.nome} onClose={() => setNotaDe(null)} onChange={() => carregar(true)}
@@ -871,7 +874,7 @@ const statusHist: Record<string, { txt: string; cls: string }> = {
 const dataHora = (s: string | null) => (s ? new Date(s).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
 
 /** Histórico de disparos de uma fatura (abre ao clicar no selo do card). */
-function HistoricoModal({ invoiceId, nome, onClose }: { invoiceId: string; nome: string; onClose: () => void }) {
+function HistoricoModal({ invoiceId, nome, onClose, onDiagnostico }: { invoiceId: string; nome: string; onClose: () => void; onDiagnostico?: () => void }) {
   const [rows, setRows] = useState<DisparoHist[] | null>(null);
   const [erro, setErro] = useState('');
 
@@ -912,6 +915,11 @@ function HistoricoModal({ invoiceId, nome, onClose }: { invoiceId: string; nome:
             </ol>
           )}
         </div>
+        {onDiagnostico && (
+          <div className="border-t border-line px-5 py-3">
+            <button onClick={onDiagnostico} className="text-sm font-medium text-primary hover:underline">Por que não enviou hoje? Ver o próximo envio da régua</button>
+          </div>
+        )}
       </div>
     </div>
   );

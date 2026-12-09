@@ -16,7 +16,7 @@ export interface HelpTopic {
  * vigente do produto. Mudanças funcionais precisam atualizar este arquivo ou o
  * changelog da Central de Ajuda; o CI valida essa obrigação por commit.
  */
-export const HELP_CATALOG_VERSION = '2026.12.09';
+export const HELP_CATALOG_VERSION = '2026.12.09.2';
 export const HELP_CATALOG_UPDATED_AT = '09/12/2026';
 
 export const HELP_TOPICS: HelpTopic[] = [
@@ -228,6 +228,8 @@ export const HELP_TOPICS: HelpTopic[] = [
       '"Enviar" (na barra de seleção ou dentro da linha do tempo) abre uma janela só com três opções: Etapa da régua (a mensagem do passo atual), Escolher template (outro modelo aprovado e a conta/número que envia) ou Escrever mensagem (texto seu com {{nome}}, {{valor}}, {{pix}}…). Todo operador pode; fica registrado como contato manual de quem enviou.',
       'Na coluna Falharam, use Reenviar todos para tentar novamente as que não saíram.',
       'Clique no selo de envio do card (enviado, na fila, falhou) para ver o histórico do que foi disparado naquela fatura: canal, data/hora, origem, o texto da mensagem e o erro, se houver.',
+      'Card com "AUTO · sem envio ainda": clique em "por quê?" para ver o motivo. O NX Cobranças confere a fatura com as mesmas regras da rodada diária da régua (às 9h) e diz o que a segura: fatura fora da gestão ativa ou contestada, cobrança automática pausada, promessa de pagamento, cobrança desligada no cliente, etiqueta "contrato encerrado", cidade com disparos desligados, nenhuma régua para a faixa de risco, cliente sem contato, opt-out ou limite diário de mensagens. Sem bloqueio, mostra em que dia a fatura está, as etapas da régua com as datas e quando sai o próximo envio. O mesmo diagnóstico abre pelo histórico de envios ("Por que não enviou hoje?").',
+      'A régua só envia no dia EXATO de cada etapa. Se a fatura entrou no sistema depois da rodada, ou se a data de vencimento mudou (ex.: o ERP recalculou multa e juros), a etapa daquele dia não sai; o diagnóstico avisa e mostra o próximo envio.',
       'Clique no ícone de linha do tempo do card para abrir uma versão maior, com notas, promessas e disparos do cliente, marcar etiquetas (do catálogo criado em Clientes > Etiquetas) e definir o responsável — sem abrir o cadastro completo.',
     ],
     rules: [

@@ -80,6 +80,12 @@ export class RulesController {
     return this.rules.pausarCobranca(tenantId, invoiceIds ?? [], pausar !== false);
   }
 
+  /** "Por que não enviou?": o que a rodada diária da régua decide para esta fatura. Só leitura. */
+  @Get('andamento/:invoiceId/diagnostico')
+  diagnostico(@TenantId() tenantId: string, @Param('invoiceId') invoiceId: string) {
+    return this.dunning.diagnosticarFatura(tenantId, invoiceId);
+  }
+
   /** Dispara agora a etapa atual da régua para as faturas selecionadas. */
   @Post('andamento/disparar')
   @Roles('OWNER', 'ADMIN', 'FINANCEIRO', 'OPERADOR')

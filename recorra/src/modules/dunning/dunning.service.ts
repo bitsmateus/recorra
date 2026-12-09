@@ -14,6 +14,7 @@ import { resolverBotoesParaEnvio, BotaoMapeado } from '@/modules/channels/meta-g
 import { PaymentProviderFactory } from '@/modules/payments/payment-provider.factory';
 import { assinarPagamento } from '@/modules/payments/pay-token';
 import { renderWebhookBody, varsDoWebhook } from './webhook-step';
+import { diagnosticar } from './diagnostico';
 
 type RuleWithSteps = DunningRule & { steps: DunningStep[] };
 
@@ -556,6 +557,84 @@ export class DunningService {
       }
     }
     return { enfileirados, falhas: erros.length, erros: erros.slice(0, 5) };
+  }
+
+  /** Hora da rodada diária da régua (SchedulerService.runDailyDunning, 0 9 * * *). */
+  static readonly HORA_RODADA = 9;
+
+  /**
+   * "Por que não enviou?" para uma fatura: junta os mesmos fatos que a rodada
+   * diária usa (runForTenant) e explica o que ela decide. Só leitura.
+   */
+  async diagnosticarFatura(tenantId: string, invoiceId: string, ref: Date = new Date()) {
+    const invoice = await this.prisma.invoice.findFirst({ where: { id: invoiceId, tenantId }, include: { customer: true } });
+    if (!invoice) throw new NotFoundException('Fatura não encontrada');
+    const cust = invoice.customer;
+    const inicioHoje = this.midnight(ref);
+    const fimHoje = new Date(inicioHoje.getTime() + 86400000);
+    const [tenant, regras, auto, rotaCidade, consents, enviadasHojeCliente, disparosHoje, disparosRegua, ultimos] = await Promise.all([
+      this.prisma.tenant.findUniqueOrThrow({ where: { id: tenantId }, select: { timezone: true, usarFaixaRisco: true, reguaPadraoId: true } }),
+      this.prisma.dunningRule.findMany({ where: { tenantId, ativo: true }, include: { steps: { where: { ativo: true }, orderBy: { ordem: 'asc' } } }, orderBy: { createdAt: 'asc' } }),
+      this.prisma.campaign.findFirst({ where: { tenantId, automatico: true }, select: { status: true } }),
+      this.cidades.contexto(tenantId, { semCache: true }),
+      this.prisma.consent.findMany({ where: { customerId: cust.id, status: 'REVOGADO' }, select: { canal: true } }),
+      this.prisma.messageDispatch.count({ where: { tenantId, customerId: cust.id, createdAt: { gte: inicioHoje, lt: fimHoje }, status: { not: 'IGNORADO' } } }),
+      this.prisma.messageDispatch.count({ where: { tenantId, invoiceId: invoice.id, createdAt: { gte: inicioHoje, lt: fimHoje } } }),
+      this.prisma.messageDispatch.count({ where: { tenantId, invoiceId: invoice.id, origem: 'REGUA' } }),
+      this.prisma.messageDispatch.findMany({
+        where: { tenantId, invoiceId: invoice.id }, orderBy: { createdAt: 'desc' }, take: 3,
+        select: { createdAt: true, status: true, canal: true, origem: true, erro: true },
+      }),
+    ]);
+
+    const tz = tenant.timezone;
+    const usarFaixaRisco = tenant.usarFaixaRisco !== false;
+    const faixa = cust.faixaAtual ?? null;
+    const rule = selecionarRegua(regras as RuleWithSteps[], usarFaixaRisco, faixa, tenant.reguaPadraoId);
+    const dia = Math.round((inicioHoje.getTime() - this.midnight(invoice.vencimento).getTime()) / 86400000);
+    const diaLocal = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(d);
+    const ddmm = (d: Date, timeZone = tz) => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone });
+    const hojeUtc = Date.UTC(ref.getUTCFullYear(), ref.getUTCMonth(), ref.getUTCDate());
+
+    const diag = diagnosticar({
+      horaLocal: this.horaLocal(ref, tz).hora,
+      horaRodada: DunningService.HORA_RODADA,
+      dia,
+      // vencimento é gravado à meia-noite UTC: a data do dia sai em UTC.
+      dataDoDia: (o) => ddmm(new Date(invoice.vencimento.getTime() + o * 86400000), 'UTC'),
+      fatura: {
+        status: invoice.status,
+        gestaoCobranca: invoice.gestaoCobranca,
+        contestada: invoice.contestada,
+        entrouDepoisDaRodadaHoje: diaLocal(invoice.createdAt) === diaLocal(ref) && this.horaLocal(invoice.createdAt, tz).hora >= DunningService.HORA_RODADA,
+        entrouEm: ddmm(invoice.createdAt),
+        diaQueEntrou: Math.round((this.midnight(invoice.createdAt).getTime() - this.midnight(invoice.vencimento).getTime()) / 86400000),
+      },
+      cliente: {
+        ativo: cust.ativo,
+        promessaAte: cust.promessaAte && cust.promessaAte.getTime() >= hojeUtc ? ddmm(cust.promessaAte, 'UTC') : null,
+        cobrancaPausada: !!cust.cobrancaPausada,
+        contratoEncerrado: !!cust.tags?.some((t) => t.toLowerCase().replace(/[\s_]+/g, '-') === 'contrato-encerrado'),
+        temContato: !!(cust.telefone || cust.email),
+      },
+      // Sem a campanha ainda, o worker a cria ATIVA na próxima rodada.
+      cobrancaAutomaticaAtiva: !auto || auto.status === 'ATIVA',
+      cidadeDesligada: cidadeDesligada(rotaCidade, cust.cidade),
+      usarFaixaRisco,
+      faixa,
+      regua: rule ? { nome: rule.nome, maxMsgsDia: rule.maxMsgsDia, etapas: rule.steps.map((st) => ({ offsetDias: st.offsetDias, canal: st.canal })) } : null,
+      optOut: consents.map((c) => c.canal),
+      enviadasHojeCliente,
+      disparoHoje: disparosHoje > 0,
+      algumDisparoRegua: disparosRegua > 0,
+    });
+
+    return {
+      ...diag,
+      cliente: { nome: cust.nome, cidade: cust.cidade },
+      fatura: { valor: Number(invoice.valor), vencimento: ddmm(invoice.vencimento, 'UTC'), status: invoice.status },
+      ultimosEnvios: ultimos.map((u) => ({ quando: u.createdAt, status: u.status, canal: u.canal, origem: u.origem, erro: u.erro })),
+    };
   }
 
   private midnight(d: Date): Date {
