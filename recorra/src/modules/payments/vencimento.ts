@@ -10,9 +10,10 @@
  *    para sexta) e o ERP move as parcelas futuras. Aqui vale o `dueDate` NOVO;
  *    usar a original mostra a data errada e, pior, a fatura "vence" no dia antigo.
  *
- * Regra: a original só manda quando ela já passou E a fatura já estava vencida do
- * nosso lado (ou, numa fatura que ainda não conhecemos, quando o `dueDate` novo
- * também já chegou — típico da rolagem). Em qualquer outro caso vale o `dueDate`.
+ * Regra: a original só manda quando ela já passou, o `dueDate` novo não está no
+ * futuro (a rolagem empurra para o dia da atualização, nunca para frente) E a fatura
+ * já estava vencida do nosso lado (ou, numa fatura que ainda não conhecemos, quando
+ * o `dueDate` também já chegou). Em qualquer outro caso vale o `dueDate`.
  *
  * Datas comparadas em meia-noite UTC (igual ao que é gravado na fatura).
  */
@@ -33,10 +34,12 @@ export function resolverVencimento(args: {
   // A data original ainda não chegou: foi remarcação de parcela futura.
   if (vencimentoOriginal.getTime() >= hoje.getTime()) return vencimento;
 
-  if (vencimentoLocal) {
-    // Já conhecíamos a fatura: só é rolagem se ela já estava vencida aqui.
-    return vencimentoLocal.getTime() < hoje.getTime() ? vencimentoOriginal : vencimento;
-  }
-  // Fatura nova: rolagem empurra o dueDate para hoje; remarcação, para o futuro.
-  return vencimento.getTime() <= hoje.getTime() ? vencimentoOriginal : vencimento;
+  // Data nova ainda no futuro: é remarcação. A rolagem de multa nunca joga para
+  // frente. Isto também corrige faturas que ficaram gravadas com a data antiga.
+  if (vencimento.getTime() > hoje.getTime()) return vencimento;
+
+  // Data nova é hoje ou já passou. Se já conhecíamos a fatura, só é rolagem se ela
+  // já estava vencida aqui; fatura nova nesse estado é tratada como rolagem.
+  if (vencimentoLocal) return vencimentoLocal.getTime() < hoje.getTime() ? vencimentoOriginal : vencimento;
+  return vencimentoOriginal;
 }

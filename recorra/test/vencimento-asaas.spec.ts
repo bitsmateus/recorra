@@ -52,4 +52,12 @@ describe('resolverVencimento (dueDate x originalDueDate do Asaas)', () => {
       vencimento: d('2027-01-11'), vencimentoOriginal: d('2027-01-13'), hoje: d('2026-12-10'),
     })).toEqual(d('2027-01-11'));
   });
+
+  it('fatura gravada com a data antiga que já passou, data nova no futuro: corrige para a nova', () => {
+    // Quarta 09/12 remarcada para sexta 11/12; a NX tinha gravado 09/12. Hoje 10/12.
+    expect(resolverVencimento({
+      vencimento: d('2026-12-11'), vencimentoOriginal: d('2026-12-09'),
+      vencimentoLocal: d('2026-12-09'), hoje: d('2026-12-10'),
+    })).toEqual(d('2026-12-11'));
+  });
 });
