@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { UserPlus, Download, RefreshCw, Eye, Pencil, Trash2, X, Tag, Plus, Check, Search, FileDown, Filter, ChevronDown, HelpCircle } from 'lucide-react';
 import { toCsv, baixarArquivo } from '@/lib/csv';
 import { api } from '@/lib/api';
+import { sincronizarFontesAteTerminar } from '@/lib/sincronizar-fontes';
 import { PageTitle, RiskBadge } from '@/components/ui';
 import { ImportWizard } from '@/components/ImportWizard';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -217,9 +218,9 @@ export default function ClientesPage() {
   }, []);
 
   async function sincronizarFontes() {
-    setSincronizando(true); setSyncMsg('Sincronizando (clientes e cobranças novas)...');
+    setSincronizando(true); setSyncMsg('Sincronizando (clientes e cobranças novas)... em contas grandes pode levar alguns minutos.');
     try {
-      const r = await api<{ clientes: number; clientesAtualizados: number; faturas: number; erpIniciados: number; erros: string[] }>('/cobrancas/sincronizar', { method: 'POST' });
+      const r = await sincronizarFontesAteTerminar();
       const partes = [`${r.clientes} cliente(s) novo(s)`, r.clientesAtualizados ? `${r.clientesAtualizados} atualizado(s)` : '', `${r.faturas} cobrança(s) nova(s)`].filter(Boolean).join(' · ');
       const erp = r.erpIniciados ? ' · sincronização do ERP em segundo plano (atualize em instantes)' : '';
       setSyncMsg((r.erros?.length ? `✓ ${partes}${erp}. ⚠️ ${r.erros.join('; ')}` : `✓ ${partes}${erp}.`));
