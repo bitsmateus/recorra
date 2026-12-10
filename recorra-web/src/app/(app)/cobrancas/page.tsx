@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { Download, Pencil, Trash2, X, Filter, Plus, FileSpreadsheet, FileDown, ChevronDown, ChevronUp, ArrowUpDown, Receipt, Copy, ExternalLink, Check, HelpCircle, RefreshCw, CalendarDays, Eye, EyeOff } from 'lucide-react';
 import { ImportWizard } from '@/components/ImportWizard';
 import { api } from '@/lib/api';
+import { nomeGateway } from '@/lib/gateway-nome';
 import { sincronizarFontesAteTerminar } from '@/lib/sincronizar-fontes';
 import { PageTitle, brl } from '@/components/ui';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -715,7 +716,7 @@ function ImportarGatewayModal({ gateways, onClose, onDone }: { gateways: Gateway
               const dias = gateways.find((g) => g.id === id)?.importLookbackDays;
               setJanela(dias == null ? 'all' : String(dias));
             }} className="w-full rounded border border-line px-3 py-2 outline-none focus:border-primary">
-              {gateways.map((g) => <option key={g.id} value={g.id}>{g.apelido || g.provider} · {g.ambiente}</option>)}
+              {gateways.map((g) => <option key={g.id} value={g.id}>{nomeGateway(g)} · {g.ambiente}</option>)}
             </select>
           </label>
           <label className="block text-sm"><span className="mb-1 flex items-center gap-1 text-xs text-muted">Cobranças vencidas que ficarão ativas <span className="group relative inline-flex"><HelpCircle size={13} /><span className="pointer-events-none absolute bottom-5 left-0 z-10 hidden w-64 rounded border border-line bg-surface p-2 text-xs font-normal text-ink shadow-lg group-hover:block">Legado continua no histórico e recebe baixa quando pago, mas não participa das mensagens automáticas.</span></span></span>
@@ -809,7 +810,7 @@ function CriarManualModal({ gateways, onClose, onSaved }: { gateways: Gateway[];
             <label className="block text-sm"><span className="mb-1 block text-xs text-muted">Gateway</span>
               <select value={f.accountId} onChange={(e) => set('accountId', e.target.value)} className="w-full rounded border border-line px-3 py-2 outline-none focus:border-primary">
                 <option value="">Só registrar (sem Pix)</option>
-                {gateways.map((g) => <option key={g.id} value={g.id}>{g.apelido || g.provider}{g.ambiente ? ` · ${g.ambiente}` : ''}</option>)}
+                {gateways.map((g) => <option key={g.id} value={g.id}>{nomeGateway(g)}{g.ambiente ? ` · ${g.ambiente}` : ''}</option>)}
               </select>
             </label>
             <label className="block text-sm"><span className="mb-1 block text-xs text-muted">Método</span>

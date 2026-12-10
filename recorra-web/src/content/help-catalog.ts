@@ -123,12 +123,14 @@ export const HELP_TOPICS: HelpTopic[] = [
   {
     id: 'gateway', section: 'Integrações', title: 'Configurar um gateway de pagamento',
     summary: 'Conexão usada para importar, gerar, cancelar e conciliar cobranças.',
-    steps: ['Abra Configurações > Integrações.', 'Na área Gateway de pagamento, escolha provedor e ambiente.', 'Informe as credenciais e, quando disponível, o token de webhook.', 'Salve e clique em Testar.', 'Use a importação de gateway na tela de Cobranças.'],
+    steps: ['Abra Configurações > Integrações.', 'Na área Gateway de pagamento, escolha provedor e ambiente.', 'Dê um nome à conta (opcional), por exemplo Matriz ou Filial Centro.', 'Informe as credenciais e, quando disponível, o token de webhook.', 'Salve e clique em Testar.', 'Use a importação de gateway na tela de Cobranças.'],
     rules: [
       'Sandbox e produção são ambientes diferentes; uma chave de um ambiente não funciona necessariamente no outro.',
       'Atualmente a importação geral está disponível quando o provedor implementa essa capacidade, com suporte principal ao Asaas.',
       'O webhook acelera a baixa, e a conciliação periódica funciona como rede de segurança.',
       'Remover a conta do NX Cobranças não cancela cobranças existentes no provedor.',
+      'O nome aparece sempre como "Gateway - nome" (ex.: Asaas - Matriz). O prefixo do gateway é fixo; para renomear, clique no título da conta e edite só o nome.',
+      'Com várias contas do mesmo gateway, dê um nome a cada uma para saber qual é qual nas importações e nos avisos de sincronização.',
     ],
   },
   {

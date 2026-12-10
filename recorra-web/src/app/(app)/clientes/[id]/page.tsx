@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, Phone, Mail, MapPin, Plus, X, RefreshCw } from 'lucide-react';
 import { api } from '@/lib/api';
+import { nomeGateway } from '@/lib/gateway-nome';
 import { Metric, RiskBadge, brl } from '@/components/ui';
 import { RiscoPainel } from '@/components/RiscoPainel';
 import { AcordosCliente, type Acordo } from '@/components/AcordosCliente';
@@ -219,7 +220,7 @@ function SyncPagasModal({ customerId, onClose, onDone }: { customerId: string; o
         ) : (
           <label className="block text-sm"><span className="mb-1 block text-xs text-muted">Gateway de origem</span>
             <select value={accountId} onChange={(e) => setAccountId(e.target.value)} className="w-full rounded border border-line px-3 py-2 outline-none focus:border-primary">
-              {gateways.map((g) => <option key={g.id} value={g.id}>{g.apelido || g.provider}{g.ambiente ? ` · ${g.ambiente}` : ''}</option>)}
+              {gateways.map((g) => <option key={g.id} value={g.id}>{nomeGateway(g)}{g.ambiente ? ` · ${g.ambiente}` : ''}</option>)}
             </select>
           </label>
         )}
@@ -270,7 +271,7 @@ function ChargeModal({ customerId, valorSugerido, onClose, onSaved }: { customer
             <label className="block text-sm"><span className="mb-1 block text-xs text-muted">Gateway</span>
               <select value={f.accountId} onChange={(e) => set('accountId', e.target.value)} className="w-full rounded border border-line px-3 py-2 outline-none focus:border-primary">
                 <option value="">Só registrar (sem Pix)</option>
-                {gateways.map((g) => <option key={g.id} value={g.id}>{g.apelido || g.provider}{g.ambiente ? ` · ${g.ambiente}` : ''}</option>)}
+                {gateways.map((g) => <option key={g.id} value={g.id}>{nomeGateway(g)}{g.ambiente ? ` · ${g.ambiente}` : ''}</option>)}
               </select>
             </label>
             <label className="block text-sm"><span className="mb-1 block text-xs text-muted">Método</span>
