@@ -215,13 +215,15 @@ export class AsaasProvider implements PaymentProvider {
   }
 
   /**
-   * Vencimento que vale para a régua. Quando o ERP (ex.: LocaSmartPro) atualiza a
-   * cobrança vencida no Asaas para somar multa/juros, o Asaas troca o `dueDate` para
-   * a data nova e guarda a data original em `originalDueDate`. Sem isto a fatura
-   * "vence de novo" todo dia, nunca fica VENCIDA e a régua de atraso não dispara.
+   * O Asaas devolve o `dueDate` atual e, se a data foi alterada, o `originalDueDate`.
+   * Os dois seguem para cima: qual vale para a régua (rolagem de multa x remarcação
+   * de parcela futura) é decidido em `resolverVencimento`, que conhece a fatura local.
    */
-  private vencimentoReal(p: { dueDate?: string; originalDueDate?: string }): Date {
-    return new Date(p.originalDueDate || p.dueDate || '');
+  private vencimentos(p: { dueDate?: string; originalDueDate?: string }): { vencimento: Date; vencimentoOriginal?: Date } {
+    return {
+      vencimento: new Date(p.dueDate || p.originalDueDate || ''),
+      vencimentoOriginal: p.originalDueDate ? new Date(p.originalDueDate) : undefined,
+    };
   }
 
   async getChargeDetail(externalId: string): Promise<ImportedPayment | null> {
@@ -232,7 +234,7 @@ export class AsaasProvider implements PaymentProvider {
         externalId: p.id,
         customerExternalId: p.customer,
         valor: Number(p.value),
-        vencimento: this.vencimentoReal(p),
+        ...this.vencimentos(p),
         status: this.normalizeStatus(p.status),
         metodo: this.methodFromBillingType(p.billingType),
         descricao: p.description ?? undefined,
@@ -255,7 +257,7 @@ export class AsaasProvider implements PaymentProvider {
           externalId: p.id,
           customerExternalId: p.customer,
           valor: Number(p.value),
-          vencimento: this.vencimentoReal(p),
+          ...this.vencimentos(p),
           status: p.deleted === true ? 'CANCELADA' : this.normalizeStatus(p.status),
           metodo: this.methodFromBillingType(p.billingType),
           descricao: p.description ?? undefined,

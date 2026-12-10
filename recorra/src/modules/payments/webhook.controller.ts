@@ -3,6 +3,7 @@ import { Request } from 'express';
 import { PrismaService } from '@/common/prisma/prisma.service';
 import { PaymentProviderFactory } from './payment-provider.factory';
 import { PaymentNotifyService } from './payment-notify.service';
+import { resolverVencimento } from './vencimento';
 
 @Controller('webhooks')
 export class WebhookController {
@@ -101,7 +102,11 @@ export class WebhookController {
                 providerAccountId: account.id,
                 externalId: det.externalId,
                 valor: det.valor,
-                vencimento: det.vencimento,
+                vencimento: resolverVencimento({
+                  vencimento: det.vencimento,
+                  vencimentoOriginal: det.vencimentoOriginal,
+                  hoje: new Date(new Date().toISOString().slice(0, 10)),
+                }),
                 status: det.status as any,
                 metodo: det.metodo,
                 descricao: det.descricao || null,

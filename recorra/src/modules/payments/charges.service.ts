@@ -15,6 +15,7 @@ import { featureEnabled, PlanTier, Feature } from '@/modules/platform/plans';
 import { onlyDigits } from "@/common/util/normalize";
 import { parseDateOrThrow, parseDateFilter, parseNumberFilter } from '@/common/util/parse';
 import * as XLSX from 'xlsx';
+import { resolverVencimento } from './vencimento';
 
 export interface InvoiceFiltros {
   status?: string;
@@ -430,14 +431,21 @@ export class ChargesService {
       if (!customerId) { if (!escopoCustomerId) result.ignorados++; continue; }
       // Pula pelo status (ex.: pagas na sync geral).
       if (!statusPermitido(String(p.status))) continue;
-      // Vencida pela data manda sobre o "pendente" do gateway.
-      const status = String(p.status) === 'PENDENTE' && p.vencimento && new Date(p.vencimento) < hojeUtc ? 'VENCIDA' : p.status;
       const existing = await this.prisma.invoice.findFirst({ where: { tenantId, provider: account.provider, externalId: p.externalId } });
+      // Rolagem de multa (vale a data original) x remarcação de parcela futura (vale a nova).
+      const vencimento = resolverVencimento({
+        vencimento: p.vencimento,
+        vencimentoOriginal: p.vencimentoOriginal,
+        vencimentoLocal: existing?.vencimento ?? null,
+        hoje: hojeUtc,
+      });
+      // Vencida pela data manda sobre o "pendente" do gateway.
+      const status = String(p.status) === 'PENDENTE' && vencimento && new Date(vencimento) < hojeUtc ? 'VENCIDA' : p.status;
       const data = {
         valor: p.valor,
-        vencimento: p.vencimento,
+        vencimento,
         status: status as any,
-        gestaoCobranca: somentePagas || status === 'PAGA' || this.dentroDaJanela(p.vencimento, lookbackDays) ? 'ATIVA' as const : 'LEGADO' as const,
+        gestaoCobranca: somentePagas || status === 'PAGA' || this.dentroDaJanela(vencimento, lookbackDays) ? 'ATIVA' as const : 'LEGADO' as const,
         metodo: p.metodo,
         descricao: p.descricao || null,
         linkPagamento: p.linkPagamento || null,
@@ -476,7 +484,12 @@ export class ChargesService {
     const provider = await this.factory.forAccount(accountId, tenantId);
     if (!provider.supportsImport?.() || !provider.listPayments) throw new BadRequestException('Este gateway ainda nao suporta importacao');
     const janela = this.normalizarLookback(lookbackDays !== undefined ? lookbackDays : account.importLookbackDays);
-    const pagamentos = await provider.listPayments();
+    const agora = new Date();
+    const hoje = new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), agora.getUTCDate()));
+    const pagamentos = (await provider.listPayments()).map((p) => ({
+      ...p,
+      vencimento: resolverVencimento({ vencimento: p.vencimento, vencimentoOriginal: p.vencimentoOriginal, hoje }),
+    }));
     const abertas = pagamentos.filter((p) => p.status === 'PENDENTE' || p.status === 'VENCIDA');
     const ativas = abertas.filter((p) => this.dentroDaJanela(p.vencimento, janela));
     const legado = abertas.filter((p) => !this.dentroDaJanela(p.vencimento, janela));
