@@ -5,11 +5,11 @@ import { Download, Pencil, Trash2, X, Filter, Plus, FileSpreadsheet, FileDown, C
 import { ImportWizard } from '@/components/ImportWizard';
 import { api } from '@/lib/api';
 import { nomeGateway } from '@/lib/gateway-nome';
-import { sincronizarFontesAteTerminar } from '@/lib/sincronizar-fontes';
+import { acompanharSincronizacao, lerStatusSincronizacao, mensagemSincronizacao, sincronizarFontesAteTerminar, type EstadoSincronizacao } from '@/lib/sincronizar-fontes';
 import { PageTitle, brl } from '@/components/ui';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { toCsv, baixarArquivo } from '@/lib/csv';
-import { mascaraDoc, mascaraTelefone } from '@/lib/format';
+import { mascaraDoc, mascaraTelefone, dataVenc } from '@/lib/format';
 
 // Aceita valor em formato BR (109,90 ou 1.109,90) ou com ponto decimal (109.90).
 /** R$ ou máscara, pela mesma preferência do botão "Ocultar valores" (usada nas janelas da página). */
@@ -145,6 +145,9 @@ export default function CobrancasPage() {
   const [filtros, setFiltros] = useState(() => ({ ...emptyFiltros, ...mesAtualISO() }));
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  // Última sincronização (ou a que está rodando) guardada no servidor: mostra o
+  // resultado mesmo se a pessoa saiu da tela no meio, e retoma o acompanhamento.
+  const [ultimaSync, setUltimaSync] = useState<EstadoSincronizacao | null>(null);
   const [sumidas, setSumidas] = useState<string[]>([]); // ids que sumiram do gateway (conciliação)
 
   async function cancelarSumidas() {
@@ -231,20 +234,38 @@ export default function CobrancasPage() {
 
   async function sincronizarFontes() {
     setBusy(true); setMsg('Sincronizando (clientes e cobranças novas)... em contas grandes pode levar alguns minutos.');
+    setUltimaSync({ emCurso: true, iniciadoEm: new Date().toISOString() });
     try {
       const r = await sincronizarFontesAteTerminar();
-      const partes = [
-        `${r.clientes} cliente(s) novo(s)`,
-        r.clientesAtualizados ? `${r.clientesAtualizados} atualizado(s)` : '',
-        `${r.faturas} cobrança(s) nova(s)`,
-        r.faturasAtualizadas ? `${r.faturasAtualizadas} atualizada(s)` : '',
-      ].filter(Boolean).join(' · ');
-      const erp = r.erpIniciados ? ' · sincronização do ERP em segundo plano (atualize em instantes)' : '';
-      setMsg(r.erros?.length ? `✓ Sincronizado: ${partes}${erp}. ⚠️ ${r.erros.join('; ')}` : `✓ Sincronizado: ${partes}${erp}.`);
+      setMsg(mensagemSincronizacao(r));
       load();
     } catch (e) { setMsg(e instanceof Error ? e.message : 'Erro ao sincronizar'); }
+    lerStatusSincronizacao().then(setUltimaSync).catch(() => undefined);
     setBusy(false);
   }
+
+  // Ao abrir a tela: mostra a última sincronização e, se ainda estiver rodando
+  // (ex.: a pessoa recarregou a página no meio), volta a acompanhar até terminar.
+  useEffect(() => {
+    let ativo = true;
+    (async () => {
+      const st = await lerStatusSincronizacao().catch(() => null);
+      if (!ativo || !st) return;
+      setUltimaSync(st);
+      if (!st.emCurso) return;
+      setBusy(true); setMsg('Sincronização em andamento no servidor... o resultado aparece aqui quando terminar.');
+      try {
+        const fim = await acompanharSincronizacao();
+        if (!ativo) return;
+        setUltimaSync(fim);
+        setMsg(fim.erro ? fim.erro : fim.resultado ? mensagemSincronizacao(fim.resultado) : '');
+        load();
+      } catch (e) { if (ativo) setMsg(e instanceof Error ? e.message : 'Erro ao acompanhar a sincronização'); }
+      if (ativo) setBusy(false);
+    })();
+    return () => { ativo = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function conciliarPagamentos() {
     setBusy(true); setMsg('Atualizando pagamentos e recalculando vencidas...');
@@ -328,7 +349,7 @@ export default function CobrancasPage() {
     const headers = ['Cliente', 'Documento', 'Valor', 'Vencimento', 'Cobrador', 'Método', 'Status', 'Gerada no gateway'];
     const linhas = r.items.map((i) => [
       i.customer?.nome || '', i.customer?.doc || '', Number(i.valor).toFixed(2).replace('.', ','),
-      new Date(i.vencimento).toLocaleDateString('pt-BR'), cobradorDe(i) ?? '', i.metodo, i.status, i.externalId ? 'Sim' : 'Não',
+      dataVenc(i.vencimento), cobradorDe(i) ?? '', i.metodo, i.status, i.externalId ? 'Sim' : 'Não',
     ]);
     const hoje = new Date().toISOString().slice(0, 10);
     baixarArquivo(`cobrancas-${hoje}.csv`, toCsv(headers, linhas));
@@ -403,6 +424,10 @@ export default function CobrancasPage() {
             </span>
           </span>
         </div>
+        {/* Some quando há mensagem na hora (que já traz o mesmo resultado, mais completo). */}
+        {!msg && ultimaSync && (ultimaSync.emCurso || ultimaSync.terminadoEm) && (
+          <UltimaSincronizacao estado={ultimaSync} />
+        )}
         {msg && (
           <span className="flex flex-wrap items-center gap-2 text-sm text-primary">
             {msg}
@@ -578,13 +603,13 @@ export default function CobrancasPage() {
                   )}
                 </td>
                 <td className="tabular px-4 py-3">{dinheiro(Number(inv.valor))}</td>
-                <td className="px-4 py-3 text-muted">{new Date(inv.vencimento).toLocaleDateString('pt-BR')}</td>
+                <td className="px-4 py-3 text-muted">{dataVenc(inv.vencimento)}</td>
                 <td className="px-4 py-3 text-muted">{cobradorDe(inv) ?? <span className="text-xs">—</span>}</td>
                 <td className="px-4 py-3 text-muted">{inv.metodo}</td>
                 <td className="px-4 py-3">
                   <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusColor[inv.status] || 'bg-canvas text-muted'}`}>{inv.status}</span>
                   {inv.gestaoCobranca === 'LEGADO' && <span className="ml-1 rounded-full bg-canvas px-2.5 py-1 text-xs font-medium text-muted" title="Visível no histórico, fora das cobranças automáticas">LEGADO</span>}
-                  {inv.status === 'PAGA' && inv.pagoEm && <div className="mt-1 text-xs text-success">Pago em {new Date(inv.pagoEm).toLocaleDateString('pt-BR')}</div>}
+                  {inv.status === 'PAGA' && inv.pagoEm && <div className="mt-1 text-xs text-success">Pago em {dataVenc(inv.pagoEm)}</div>}
                 </td>
                 <td className="px-4 py-3">
                   {inv.status === 'CANCELADA' && inv.externalId ? <span className="text-xs text-muted">removida do gateway</span>
@@ -844,7 +869,7 @@ function ExcluirModal({ inv, onClose, onEscolha }: { inv: Invoice; onClose: () =
           <h2 className="text-lg font-semibold text-ink">Excluir cobrança</h2>
           <button onClick={onClose} className="rounded p-1 text-muted hover:bg-canvas"><X size={18} /></button>
         </div>
-        <p className="mb-4 text-sm text-muted">{inv.customer?.nome || '—'} · {brlOculto(Number(inv.valor))} · venc. {new Date(inv.vencimento).toLocaleDateString('pt-BR')}</p>
+        <p className="mb-4 text-sm text-muted">{inv.customer?.nome || '—'} · {brlOculto(Number(inv.valor))} · venc. {dataVenc(inv.vencimento)}</p>
 
         {modo === 'menu' && (
           <>
@@ -945,7 +970,7 @@ function PagamentoModal({ inv, onClose }: { inv: Invoice; onClose: () => void })
           <h2 className="text-lg font-semibold text-ink">Dados de pagamento</h2>
           <button onClick={onClose} className="rounded p-1 text-muted hover:bg-canvas"><X size={18} /></button>
         </div>
-        <p className="mb-4 text-sm text-muted">{inv.customer?.nome || "—"} · {brlOculto(Number(inv.valor))} · venc. {new Date(inv.vencimento).toLocaleDateString("pt-BR")}</p>
+        <p className="mb-4 text-sm text-muted">{inv.customer?.nome || "—"} · {brlOculto(Number(inv.valor))} · venc. {dataVenc(inv.vencimento)}</p>
 
         {nada ? (
           <div className="rounded bg-canvas px-3 py-3 text-sm text-muted">
@@ -1044,8 +1069,8 @@ function ClienteDetalheModal({ id, nome, onClose }: { id: string; nome: string; 
                     {d.faturas.slice(0, 20).map((f) => (
                       <tr key={f.id} className="border-b border-line last:border-0">
                         <td className="tabular px-3 py-1.5">{brlOculto(Number(f.valor))}</td>
-                        <td className="px-3 py-1.5 text-muted">{new Date(f.vencimento).toLocaleDateString('pt-BR')}</td>
-                        <td className="px-3 py-1.5"><span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusColor[f.status] || 'bg-canvas text-muted'}`}>{f.status}</span>{f.status === 'PAGA' && f.pagoEm ? <span className="ml-1 text-xs text-success">{new Date(f.pagoEm).toLocaleDateString('pt-BR')}</span> : null}</td>
+                        <td className="px-3 py-1.5 text-muted">{dataVenc(f.vencimento)}</td>
+                        <td className="px-3 py-1.5"><span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusColor[f.status] || 'bg-canvas text-muted'}`}>{f.status}</span>{f.status === 'PAGA' && f.pagoEm ? <span className="ml-1 text-xs text-success">{dataVenc(f.pagoEm)}</span> : null}</td>
                         <td className="px-2 py-1.5 text-right">
                           {(f.externalId || f.sourceSystem || f.pixCopiaCola || f.boletoUrl || f.linkPagamento) && (
                             <button onClick={() => setPagFatura({ ...f, customer: { nome: d.customer.nome, doc: d.customer.doc || '' } })} title="Pix / boleto / link de pagamento" className="rounded p-1 text-muted hover:bg-primary-tint hover:text-primary"><Receipt size={14} /></button>
@@ -1108,5 +1133,35 @@ function EditarModal({ inv, onClose, onSaved }: { inv: Invoice; onClose: () => v
         </div>
       </div>
     </div>
+  );
+}
+
+const fmtHora = (iso?: string) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const hoje = new Date();
+  const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  return d.toDateString() === hoje.toDateString() ? `hoje ${hora}` : `${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} ${hora}`;
+};
+
+/** Linha "Última sincronização: hoje 10:32 · ✓ 205 cobrança(s) atualizada(s)". */
+function UltimaSincronizacao({ estado }: { estado: EstadoSincronizacao }) {
+  if (estado.emCurso) {
+    return <span className="text-xs text-muted">Sincronização em andamento desde {fmtHora(estado.iniciadoEm)}.</span>;
+  }
+  const r = estado.resultado;
+  const avisos = r?.erros?.length ?? 0;
+  return (
+    <span className="text-xs text-muted" title={avisos ? r!.erros.join('\n') : undefined}>
+      Última sincronização: {fmtHora(estado.terminadoEm)}
+      {estado.erro ? (
+        <span className="text-danger"> · falhou: {estado.erro}</span>
+      ) : r ? (
+        <>
+          {' · '}<span className="text-success">✓ {r.faturas} cobrança(s) nova(s), {r.faturasAtualizadas} atualizada(s)</span>
+          {avisos > 0 && <span className="text-warning"> · ⚠️ {avisos} aviso(s): {r.erros.join('; ')}</span>}
+        </>
+      ) : null}
+    </span>
   );
 }

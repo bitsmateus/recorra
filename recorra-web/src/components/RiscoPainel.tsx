@@ -125,7 +125,7 @@ export function RiscoPainel({ customerId, onChange }: { customerId: string; onCh
                 {p.historico.map((h, i) => (
                   <tr key={i} className="border-t border-line">
                     <td className="py-1">{data(h.vencimento)}</td>
-                    <td className="py-1">{new Date(h.pagoEm).toLocaleDateString('pt-BR')}</td>
+                    <td className="py-1">{data(h.pagoEm)}</td>
                     <td className={`tabular py-1 text-right font-medium ${h.diasAtraso <= 2 ? 'text-success' : h.diasAtraso <= 15 ? 'text-warn' : 'text-danger'}`}>{h.diasAtraso <= 2 ? 'em dia' : `${h.diasAtraso} dias`}</td>
                   </tr>
                 ))}

@@ -54,3 +54,13 @@ export function rotuloPasso(chave: string): string {
 export function rotuloRetorno(custo: number, retorno: number): string {
   return custo > 0 ? `${retorno}x` : '—';
 }
+
+/**
+ * Data de calendário (vencimento, parcela de acordo): o backend grava como
+ * meia-noite UTC. Formatar no fuso do navegador (UTC-3) mostrava o dia anterior.
+ */
+export function dataVenc(s: string | Date | null | undefined): string {
+  if (!s) return '';
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? '' : d.toLocaleDateString('pt-BR', { timeZone: 'UTC' });
+}

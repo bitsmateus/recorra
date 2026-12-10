@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Plus } from 'lucide-react';
 import { api, apiItems } from '@/lib/api';
+import { dataVenc } from '@/lib/format';
 import { PageTitle, brl } from '@/components/ui';
 
 interface Sub {
@@ -94,7 +95,7 @@ export default function AssinaturasPage() {
                 <td className="px-4 py-3"><div className="font-medium text-ink">{s.customer?.nome}</div><div className="text-xs text-muted">{s.plano} · {s.metodo === 'PIX_AUTOMATICO' ? 'Pix Auto' : s.metodo}</div></td>
                 <td className="tabular px-4 py-3">{brl(Number(s.valor))}</td>
                 <td className="px-4 py-3 text-muted">{s.ciclo}</td>
-                <td className="px-4 py-3 text-muted">{s.proximaCobranca ? new Date(s.proximaCobranca).toLocaleDateString('pt-BR') : '—'}</td>
+                <td className="px-4 py-3 text-muted">{s.proximaCobranca ? dataVenc(s.proximaCobranca) : '—'}</td>
                 <td className="px-4 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusColor[s.status]}`}>{s.status}</span></td>
                 <td className="px-4 py-3">
                   {s.status !== 'CANCELADA' && (
