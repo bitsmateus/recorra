@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { randomToken, hashToken, expiresInMinutes, expiresInDays, isExpired, safeEqual } from '@/common/auth/tokens';
+import { randomToken, hashToken, expiresInMinutes, expiresInDays, isExpired, safeEqual, reusoDeRefreshPermitido } from '@/common/auth/tokens';
 
 describe('tokens', () => {
   it('randomToken gera valores únicos e hex', () => {
@@ -34,5 +34,14 @@ describe('tokens', () => {
     expect(safeEqual('abc', 'abc')).toBe(true);
     expect(safeEqual('abc', 'abd')).toBe(false);
     expect(safeEqual('abc', 'abcd')).toBe(false);
+  });
+
+  it('reusoDeRefreshPermitido: só logo após a rotação, nunca para revogado por logout', () => {
+    const rot = new Date('2026-01-10T00:00:00Z');
+    expect(reusoDeRefreshPermitido(null, rot)).toBe(false); // logout: sem rotacionadoEm
+    expect(reusoDeRefreshPermitido(rot, new Date('2026-01-10T00:00:05Z'))).toBe(true);
+    expect(reusoDeRefreshPermitido(rot, new Date('2026-01-10T00:00:30Z'))).toBe(true);
+    expect(reusoDeRefreshPermitido(rot, new Date('2026-01-10T00:00:31Z'))).toBe(false);
+    expect(reusoDeRefreshPermitido(rot, new Date('2026-01-09T23:59:00Z'))).toBe(false);
   });
 });

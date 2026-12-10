@@ -328,6 +328,8 @@ model RefreshToken {
   tokenHash String   @unique
   expiraEm  DateTime
   revogado  Boolean  @default(false)
+  /// Quando foi trocado por um novo no /auth/refresh (nulo = ativo ou revogado por logout).
+  rotacionadoEm DateTime?
   createdAt DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

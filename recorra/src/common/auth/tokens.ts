@@ -31,6 +31,24 @@ export function isExpired(exp: Date | null | undefined, now: Date = new Date()):
   return exp.getTime() <= now.getTime();
 }
 
+/**
+ * Carência para reapresentar um refresh token logo após ele ser ROTACIONADO.
+ * Cobre a resposta que não chega ao navegador (página recarregada ou rede caindo
+ * no meio do refresh: o token velho já foi revogado e o cookie novo se perdeu) e
+ * duas abas renovando juntas. Revogado por logout (sem `rotacionadoEm`) nunca passa.
+ */
+export const CARENCIA_REFRESH_MS = 30_000;
+
+export function reusoDeRefreshPermitido(
+  rotacionadoEm: Date | null | undefined,
+  now: Date = new Date(),
+  carenciaMs = CARENCIA_REFRESH_MS,
+): boolean {
+  if (!rotacionadoEm) return false;
+  const passou = now.getTime() - rotacionadoEm.getTime();
+  return passou >= 0 && passou <= carenciaMs;
+}
+
 /** Comparação em tempo constante de dois hashes (evita timing attacks). */
 export function safeEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;

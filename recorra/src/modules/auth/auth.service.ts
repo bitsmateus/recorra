@@ -11,7 +11,7 @@ import { PrismaService } from '@/common/prisma/prisma.service';
 import { MailService } from '@/common/mail/mail.service';
 import { env } from '@/config/env';
 import { JwtPayload } from '@/common/auth/jwt.types';
-import { randomToken, hashToken, expiresInMinutes, expiresInDays, isExpired } from '@/common/auth/tokens';
+import { randomToken, hashToken, expiresInMinutes, expiresInDays, isExpired, reusoDeRefreshPermitido } from '@/common/auth/tokens';
 import { generateTotpSecret, totpAuthUrl, verifyTotp } from '@/common/auth/totp';
 import { verifyGoogleIdToken } from '@/common/auth/google';
 import { RegisterDto, LoginDto } from './dto/auth.dto';
@@ -186,13 +186,18 @@ export class AuthService {
       throw new UnauthorizedException('Sessão expirada');
     }
 
-    // Rotação atômica: só UM request transiciona revogado false→true. Fecha a
-    // corrida em que dois refreshes concorrentes com o mesmo token passariam.
+    // Rotação atômica: só UM request transiciona revogado false→true.
     const claim = await this.prisma.refreshToken.updateMany({
       where: { id: stored.id, revogado: false },
-      data: { revogado: true },
+      data: { revogado: true, rotacionadoEm: new Date() },
     });
-    if (claim.count === 0) throw new UnauthorizedException('Sessão expirada');
+    if (claim.count === 0) {
+      // Já rotacionado. Dentro da carência (segundos) é o mesmo navegador que não
+      // recebeu o cookie novo ou outra aba renovando junto: emite outro par em vez
+      // de derrubar a sessão. Fora dela, ou revogado por logout, recusa.
+      const atual = await this.prisma.refreshToken.findUnique({ where: { id: stored.id } });
+      if (!reusoDeRefreshPermitido(atual?.rotacionadoEm)) throw new UnauthorizedException('Sessão expirada');
+    }
 
     // Re-lê o usuário do banco: role/tenant/ativo ATUAIS, nunca os do token.
     // Sem isso, desativar ou rebaixar um usuário não teria efeito enquanto ele
@@ -258,9 +263,11 @@ export class AuthService {
       role: payload.role,
       email: payload.email,
     };
+    // jti: dois pares emitidos no mesmo segundo (iat igual) sairiam idênticos e o
+    // hash do refresh bateria no @unique do banco.
     const [accessToken, refreshToken] = await Promise.all([
-      this.jwt.signAsync({ ...base, kind: 'access' }, { secret: env.JWT_SECRET, expiresIn: env.JWT_ACCESS_TTL }),
-      this.jwt.signAsync({ ...base, kind: 'refresh' }, { secret: env.JWT_SECRET, expiresIn: env.JWT_REFRESH_TTL }),
+      this.jwt.signAsync({ ...base, kind: 'access', jti: randomToken(16) }, { secret: env.JWT_SECRET, expiresIn: env.JWT_ACCESS_TTL }),
+      this.jwt.signAsync({ ...base, kind: 'refresh', jti: randomToken(16) }, { secret: env.JWT_SECRET, expiresIn: env.JWT_REFRESH_TTL }),
     ]);
     // guarda o hash do refresh para permitir rotação/revogação
     await this.prisma.refreshToken.create({

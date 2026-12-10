@@ -37,8 +37,13 @@ function paraLogin(): never {
  * o JS não o enxerga; ele viaja sozinho na chamada de refresh (credentials).
  *
  * O /auth/refresh ROTACIONA: revoga o token usado e emite outro. Se duas chamadas
- * paralelas tomarem 401 e cada uma renovar, a primeira invalida o token da segunda
- * e a sessão cai. Por isso todas compartilham a mesma promessa de renovação.
+ * renovarem ao mesmo tempo com o mesmo cookie, a primeira invalida o da segunda e
+ * a sessão cai. Isso vale entre ABAS também: o cookie e o localStorage são
+ * compartilhados, e telas com atualização automática (Esteira, Campanhas) tomam
+ * 401 juntas quando o access vence. Por isso:
+ *  - dentro da aba, todas as chamadas compartilham a mesma promessa de renovação;
+ *  - entre abas, a renovação roda sob um Web Lock, e quem entra depois confere se
+ *    outra aba já gravou um token novo antes de renovar de novo.
  */
 let renovando: Promise<string | null> | null = null;
 
@@ -59,8 +64,27 @@ async function renovarToken(): Promise<string | null> {
   }
 }
 
-function renovarUmaVez(): Promise<string | null> {
-  if (!renovando) renovando = renovarToken().finally(() => { renovando = null; });
+/** Token salvo diferente do recusado = alguém (outra aba) já renovou. */
+function tokenMaisNovo(recusado: string | null): string | null {
+  const atual = getToken();
+  return atual && atual !== recusado ? atual : null;
+}
+
+async function obterTokenNovo(recusado: string | null): Promise<string | null> {
+  const renovar = async () => tokenMaisNovo(recusado) ?? (await renovarToken()) ?? tokenMaisNovo(recusado);
+  const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+  if (locks?.request) {
+    try {
+      return await locks.request('recorra-refresh', renovar);
+    } catch {
+      /* Web Locks indisponível (contexto inseguro etc.): renova sem trava */
+    }
+  }
+  return renovar();
+}
+
+function renovarUmaVez(recusado: string | null): Promise<string | null> {
+  if (!renovando) renovando = obterTokenNovo(recusado).finally(() => { renovando = null; });
   return renovando;
 }
 
@@ -80,14 +104,15 @@ async function requisitar(path: string, method: string, body: unknown, token: st
 export async function api<T = unknown>(path: string, opts: ApiOptions = {}): Promise<T> {
   const { method = 'GET', body, auth = true } = opts;
 
-  let res = await requisitar(path, method, body, auth ? getToken() : null);
+  const tokenUsado = auth ? getToken() : null;
+  let res = await requisitar(path, method, body, tokenUsado);
 
   // 401 numa chamada autenticada = token expirado: renova e repete uma única vez.
   // Num login/refresh (auth: false) o 401 é credencial errada — deixa o erro subir
   // com a mensagem do servidor em vez de redirecionar.
   if (res.status === 401 && auth) {
     if (!path.startsWith('/auth/')) {
-      const novo = await renovarUmaVez();
+      const novo = await renovarUmaVez(tokenUsado);
       if (!novo) paraLogin();
       res = await requisitar(path, method, body, novo);
     }
