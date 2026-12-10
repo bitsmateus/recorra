@@ -59,7 +59,13 @@ export interface ImportedPayment {
   externalId: string;
   customerExternalId: string;
   valor: number;
+  /** Vencimento atual no gateway (no Asaas, o `dueDate`). */
   vencimento: Date;
+  /**
+   * Vencimento original quando o gateway registra alteração de data (no Asaas,
+   * `originalDueDate`). Quem grava decide qual vale com `resolverVencimento`.
+   */
+  vencimentoOriginal?: Date;
   status: string;
   metodo: ChargeMethod;
   descricao?: string;
