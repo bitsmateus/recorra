@@ -11,7 +11,7 @@ import { RiscoPainel } from '@/components/RiscoPainel';
 import { AcordosCliente, type Acordo } from '@/components/AcordosCliente';
 import { Timeline, situacaoDaPromessa } from '@/components/Timeline';
 import { OrigemFatura } from '@/components/OrigemFatura';
-import { mascaraDoc, mascaraTelefone } from '@/lib/format';
+import { mascaraDoc, mascaraTelefone, dataVenc } from '@/lib/format';
 import { EsqueletoPagina } from '@/components/Esqueleto';
 
 interface Detalhe {
@@ -125,7 +125,7 @@ export default function ClienteDetalhePage() {
                 <Fragment key={f.id}>
                 <tr className="border-b border-line/50">
                   <td className="tabular px-2 pt-2 font-medium">{brl(Number(f.valor))}</td>
-                  <td className="px-2 pt-2 text-muted">{new Date(f.vencimento).toLocaleDateString('pt-BR')}</td>
+                  <td className="px-2 pt-2 text-muted">{dataVenc(f.vencimento)}</td>
                   <td className="px-2 pt-2 text-muted">{f.metodo}{f.pixCopiaCola ? ' · Pix ✓' : ''}</td>
                   <td className="px-2 pt-2 text-right"><span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusColor[f.status] || 'bg-canvas text-muted'}`}>{f.status}</span></td>
                 </tr>
@@ -166,7 +166,7 @@ export default function ClienteDetalhePage() {
           {d.assinaturas.map((s) => (
             <div key={s.id} className="border-b border-line px-2 py-2 text-sm last:border-0">
               <b>{s.plano}</b> · {brl(Number(s.valor))}/{s.ciclo.toLowerCase()} <span className="ml-2 rounded-full bg-canvas px-2 py-0.5 text-xs text-muted">{s.status}</span>
-              {s.proximaCobranca && <span className="ml-2 text-xs text-muted">próx.: {new Date(s.proximaCobranca).toLocaleDateString('pt-BR')}</span>}
+              {s.proximaCobranca && <span className="ml-2 text-xs text-muted">próx.: {dataVenc(s.proximaCobranca)}</span>}
             </div>
           ))}
           {d.assinaturas.length === 0 && <p className="px-2 py-4 text-center text-sm text-muted">Nenhuma assinatura.</p>}

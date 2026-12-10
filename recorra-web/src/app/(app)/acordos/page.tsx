@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { Handshake } from 'lucide-react';
 import { api, apiItems } from '@/lib/api';
 import { PageTitle, brl } from '@/components/ui';
+import { dataVenc } from '@/lib/format';
 
 interface Customer { id: string; nome: string }
 interface Invoice { id: string; valor: number; vencimento: string; customerId: string }
@@ -74,7 +75,7 @@ export default function AcordosPage() {
             {vencidas.map((v) => (
               <label key={v.id} className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={selecionadas.includes(v.id)} onChange={(e) => setSelecionadas((s) => e.target.checked ? [...s, v.id] : s.filter((x) => x !== v.id))} />
-                {brl(Number(v.valor))} · venc. {new Date(v.vencimento).toLocaleDateString('pt-BR')}
+                {brl(Number(v.valor))} · venc. {dataVenc(v.vencimento)}
               </label>
             ))}
           </div>
@@ -100,7 +101,7 @@ export default function AcordosPage() {
             <div className="text-sm text-muted">{brl(Number(a.valorOriginal))} → {brl(Number(a.valorAcordado))} ({Number(a.descontoPct)}% desc.) em {a.parcelas}x</div>
             <div className="mt-2 flex flex-wrap gap-2">
               {a.installments.map((p) => (
-                <span key={p.numero} className="rounded bg-canvas px-2 py-1 text-xs text-muted">{p.numero}. {brl(Number(p.valor))} · {new Date(p.vencimento).toLocaleDateString('pt-BR')}</span>
+                <span key={p.numero} className="rounded bg-canvas px-2 py-1 text-xs text-muted">{p.numero}. {brl(Number(p.valor))} · {dataVenc(p.vencimento)}</span>
               ))}
             </div>
           </div>

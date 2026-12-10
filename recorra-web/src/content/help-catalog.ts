@@ -144,6 +144,8 @@ export const HELP_TOPICS: HelpTopic[] = [
       'A janela escolhida fica salva no gateway e é reutilizada na sincronização diária.',
       'A reimportação atualiza a cobrança pelo identificador do gateway, sem criar duplicata.',
       'Asaas: quando o ERP atualiza uma cobrança vencida para somar multa/juros, o Asaas troca a data de vencimento para a nova e guarda a original; o NX Cobranças usa a data ORIGINAL, para a fatura continuar vencida e a régua de atraso disparar (antes ela "vencia de novo" todo dia).',
+      'Asaas: quando o ERP remarca uma parcela que ainda não venceu (ex.: aluguel muda de quarta para sexta), vale a data NOVA. Se a nova data estiver no futuro, ela sempre vale.',
+      'O botão Sincronizar roda em segundo plano: a tela acompanha e mostra o resultado ao terminar. Ao abrir Cobranças, a linha "Última sincronização" mostra quando foi a última e o resultado, e retoma o acompanhamento se ainda estiver rodando.',
       'Importar não cria um novo boleto: registra no NX Cobranças a cobrança que já existe no gateway.',
     ],
   },
