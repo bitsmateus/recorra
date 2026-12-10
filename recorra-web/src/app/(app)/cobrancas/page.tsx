@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { Download, Pencil, Trash2, X, Filter, Plus, FileSpreadsheet, FileDown, ChevronDown, ChevronUp, ArrowUpDown, Receipt, Copy, ExternalLink, Check, HelpCircle, RefreshCw, CalendarDays, Eye, EyeOff } from 'lucide-react';
 import { ImportWizard } from '@/components/ImportWizard';
 import { api } from '@/lib/api';
+import { sincronizarFontesAteTerminar } from '@/lib/sincronizar-fontes';
 import { PageTitle, brl } from '@/components/ui';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { toCsv, baixarArquivo } from '@/lib/csv';
@@ -228,9 +229,9 @@ export default function CobrancasPage() {
   }, []);
 
   async function sincronizarFontes() {
-    setBusy(true); setMsg('Sincronizando (clientes e cobranças novas)...');
+    setBusy(true); setMsg('Sincronizando (clientes e cobranças novas)... em contas grandes pode levar alguns minutos.');
     try {
-      const r = await api<{ clientes: number; clientesAtualizados: number; faturas: number; faturasAtualizadas: number; erpIniciados: number; erros: string[] }>('/cobrancas/sincronizar', { method: 'POST' });
+      const r = await sincronizarFontesAteTerminar();
       const partes = [
         `${r.clientes} cliente(s) novo(s)`,
         r.clientesAtualizados ? `${r.clientesAtualizados} atualizado(s)` : '',

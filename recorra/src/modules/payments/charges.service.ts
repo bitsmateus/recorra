@@ -16,6 +16,7 @@ import { onlyDigits } from "@/common/util/normalize";
 import { parseDateOrThrow, parseDateFilter, parseNumberFilter } from '@/common/util/parse';
 import * as XLSX from 'xlsx';
 import { resolverVencimento } from './vencimento';
+import { SyncJobStore } from './sync-job.store';
 
 export interface InvoiceFiltros {
   status?: string;
@@ -45,6 +46,7 @@ export class ChargesService {
     private readonly connectors: ConnectorFactory,
     private readonly audit: AuditService,
     private readonly sync: SyncService,
+    private readonly syncJobs: SyncJobStore,
   ) {}
 
   // ── Origem do atendimento (Ligação, Omni, Chamado...) ─────────────────────────────
@@ -318,6 +320,39 @@ export class ChargesService {
    *    minutos e estouraria o timeout); a lista atualiza sozinha em seguida.
    * O erro de uma fonte não impede as demais.
    */
+  /**
+   * Dispara a sincronização de fontes em segundo plano. Em contas grandes ela leva
+   * minutos e a requisição síncrona era cortada pelo proxy (o navegador mostrava
+   * como erro de CORS). A tela acompanha por `statusSincronizacao`.
+   */
+  async iniciarSincronizacao(tenantId: string) {
+    const atual = await this.syncJobs.ler(tenantId);
+    if (SyncJobStore.rodando(atual)) return { iniciado: false, jaRodando: true, estado: atual };
+    const iniciadoEm = new Date().toISOString();
+    await this.syncJobs.gravar(tenantId, { emCurso: true, iniciadoEm });
+    void this.sincronizarFontes(tenantId)
+      .then((resultado) => this.syncJobs.gravar(tenantId, { emCurso: false, iniciadoEm, terminadoEm: new Date().toISOString(), resultado }))
+      .catch((e) => {
+        console.error('[sincronizarFontes] falhou:', e);
+        return this.syncJobs.gravar(tenantId, {
+          emCurso: false, iniciadoEm, terminadoEm: new Date().toISOString(),
+          erro: 'Falha ao sincronizar. Tente novamente em instantes.',
+        });
+      })
+      .catch(() => undefined);
+    return { iniciado: true, jaRodando: false };
+  }
+
+  async statusSincronizacao(tenantId: string) {
+    const estado = await this.syncJobs.ler(tenantId);
+    if (!estado) return { emCurso: false };
+    // Estado preso por queda do servidor não pode travar a tela para sempre.
+    if (estado.emCurso && !SyncJobStore.rodando(estado)) {
+      return { ...estado, emCurso: false, erro: 'A sincronização anterior foi interrompida. Tente novamente.' };
+    }
+    return estado;
+  }
+
   async sincronizarFontes(tenantId: string) {
     const [contas, integracoes] = await Promise.all([
       this.prisma.paymentProviderAccount.findMany({

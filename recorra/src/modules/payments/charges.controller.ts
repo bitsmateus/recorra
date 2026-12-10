@@ -38,11 +38,20 @@ export class ChargesController {
     return this.charges.reavaliarStatus(tenantId);
   }
 
-  /** Sincroniza todas as fontes (gateway + ERP): traz clientes + cobranças novas. */
+  /**
+   * Sincroniza todas as fontes (gateway + ERP): traz clientes + cobranças novas.
+   * Roda em segundo plano; a tela acompanha em GET sincronizar/status.
+   */
   @Post('sincronizar')
   @Roles('OWNER', 'ADMIN', 'FINANCEIRO')
   sincronizar(@TenantId() tenantId: string) {
-    return this.charges.sincronizarFontes(tenantId);
+    return this.charges.iniciarSincronizacao(tenantId);
+  }
+
+  @Get('sincronizar/status')
+  @Roles('OWNER', 'ADMIN', 'FINANCEIRO')
+  statusSincronizacao(@TenantId() tenantId: string) {
+    return this.charges.statusSincronizacao(tenantId);
   }
 
   @Get()
