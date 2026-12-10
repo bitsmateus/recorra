@@ -17,6 +17,7 @@ import { parseDateOrThrow, parseDateFilter, parseNumberFilter } from '@/common/u
 import * as XLSX from 'xlsx';
 import { resolverVencimento } from './vencimento';
 import { SyncJobStore } from './sync-job.store';
+import { mensagemFalhaImportacao } from './falha-importacao';
 
 export interface InvoiceFiltros {
   status?: string;
@@ -364,9 +365,13 @@ export class ChargesService {
         select: { id: true, sistema: true },
       }),
     ]);
-    const total = { clientes: 0, clientesAtualizados: 0, faturas: 0, faturasAtualizadas: 0 };
+    const total = { clientes: 0, clientesAtualizados: 0, faturas: 0, faturasAtualizadas: 0, falhas: 0 };
     const erros: string[] = [];
     let contasOk = 0;
+    // Com duas contas do mesmo gateway sem apelido, "ASAAS" sozinho não diz qual falhou.
+    const mesmoProvider = (p: string) => contas.filter((c) => c.provider === p).length;
+    const rotulo = (acc: (typeof contas)[number]) =>
+      acc.apelido || (mesmoProvider(acc.provider) > 1 ? `${acc.provider} (conta …${acc.id.slice(-6)})` : acc.provider);
     for (const acc of contas) {
       try {
         const r = await this.importarDoGateway(tenantId, acc.id, { lookbackDays: acc.importLookbackDays });
@@ -374,11 +379,13 @@ export class ChargesService {
         total.clientesAtualizados += r.clientesAtualizados;
         total.faturas += r.faturas;
         total.faturasAtualizadas += r.faturasAtualizadas;
+        total.falhas += r.falhas;
+        if (r.falhas) erros.push(`${rotulo(acc)}: ${r.falhas} registro(s) não puderam ser gravados (detalhe no log do servidor)`);
         contasOk++;
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
         // "não suporta importação" não é erro do usuário — só pula esse gateway.
-        if (!/n[ãa]o suporta importa/i.test(msg)) erros.push(`${acc.apelido || acc.provider}: ${msg}`);
+        if (!/n[ãa]o suporta importa/i.test(msg)) erros.push(`${rotulo(acc)}: ${msg}`);
       }
     }
     // ERP em segundo plano — não trava a resposta.
@@ -418,7 +425,11 @@ export class ChargesService {
       return s === "PENDENTE" || s === "VENCIDA";
     };
 
-    const result = { clientes: 0, clientesAtualizados: 0, faturas: 0, faturasAtualizadas: 0, ativas: 0, legado: 0, ignorados: 0 };
+    const result = { clientes: 0, clientesAtualizados: 0, faturas: 0, faturasAtualizadas: 0, ativas: 0, legado: 0, ignorados: 0, falhas: 0 };
+    // Um registro com problema não pode abortar a conta inteira: conta, loga o 1º e segue.
+    const falhou = (onde: string, id: string, e: unknown) => {
+      if (result.falhas++ === 0) console.error(`[importarDoGateway] ${onde} ${id} falhou:`, e);
+    };
     const extToCustomerId = new Map<string, string>();
 
     try {
@@ -433,6 +444,7 @@ export class ChargesService {
         for (const c of clientes) {
           const doc = onlyDigits(c.doc);
           if (!doc) { result.ignorados++; continue; }
+          try {
           const existing = await this.prisma.customer.findUnique({ where: { tenantId_doc: { tenantId, doc } } });
           const data = {
             nome: c.nome?.trim() || doc,
@@ -451,6 +463,7 @@ export class ChargesService {
             extToCustomerId.set(c.externalId, created.id);
             result.clientes++;
           }
+          } catch (e) { falhou('cliente', c.externalId, e); }
         }
       }
 
@@ -466,6 +479,7 @@ export class ChargesService {
       if (!customerId) { if (!escopoCustomerId) result.ignorados++; continue; }
       // Pula pelo status (ex.: pagas na sync geral).
       if (!statusPermitido(String(p.status))) continue;
+      try {
       const existing = await this.prisma.invoice.findFirst({ where: { tenantId, provider: account.provider, externalId: p.externalId } });
       // Rolagem de multa (vale a data original) x remarcação de parcela futura (vale a nova).
       const vencimento = resolverVencimento({
@@ -501,6 +515,7 @@ export class ChargesService {
         await this.prisma.invoice.create({ data: { tenantId, customerId, ...data } });
         result.faturas++;
       }
+      } catch (e) { falhou('cobranca', p.externalId, e); }
     }
     return result;
     } catch (e: any) {
@@ -509,7 +524,8 @@ export class ChargesService {
         : e?.message || String(e);
       // Detalhe do upstream fica só no log do servidor; o cliente recebe mensagem genérica.
       console.error("[importarDoGateway] falhou:", detail, e?.stack);
-      throw new BadRequestException("Falha ao importar do gateway. Verifique as credenciais e tente novamente.");
+      const msg = mensagemFalhaImportacao(e);
+      throw new BadRequestException(msg.charAt(0).toUpperCase() + msg.slice(1));
     }
   }
 
