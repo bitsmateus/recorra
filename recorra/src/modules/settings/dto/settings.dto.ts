@@ -1,4 +1,4 @@
-import { IsArray, IsBoolean, IsIn, IsInt, IsObject, IsOptional, IsString, Max, Min } from 'class-validator';
+import { IsArray, IsBoolean, IsIn, IsInt, IsObject, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 import { ChannelType, PaymentProviderType, SourceSystem } from '@prisma/client';
 import { DIAS_HISTORICO_MAX } from '@/modules/connectors/sync-janela';
 
@@ -44,6 +44,7 @@ export class CreatePaymentAccountDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(80)
   apelido?: string;
 
   @IsIn(['sandbox', 'production'])
@@ -57,6 +58,7 @@ export class CreatePaymentAccountDto {
 export class UpdatePaymentAccountDto {
   @IsOptional()
   @IsString()
+  @MaxLength(80)
   apelido?: string;
 
   @IsOptional()
@@ -122,6 +124,7 @@ export class CreateChannelAccountDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(80)
   apelido?: string;
 
   // credenciais específicas do canal — cifrado

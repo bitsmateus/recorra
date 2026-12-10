@@ -1,14 +1,16 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import { Pencil, Trash2, RefreshCw, HelpCircle } from 'lucide-react';
+import { Pencil, Trash2, RefreshCw, HelpCircle, Check, X } from 'lucide-react';
 import { api } from '@/lib/api';
+import { APELIDO_MAX, gatewayLabel, nomeGateway, normalizarApelido } from '@/lib/gateway-nome';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 
 interface Row {
   id: string;
   provider?: string;
   ambiente?: string;
+  apelido?: string | null;
   importLookbackDays?: number | null;
   [k: string]: unknown;
 }
@@ -27,7 +29,7 @@ const BANCOS_PIX = ['BANCO_INTER', 'SICOOB', 'SICREDI', 'BANCO_BRASIL'];
 // Gateways que usam a API Pix (BACEN) com certificado mTLS + OAuth2 (client_id/secret).
 // A Efí segue o mesmo modelo dos bancos, então usa o mesmo formulário (com certificado).
 const USA_CERTIFICADO = [...BANCOS_PIX, 'EFI'];
-const gwLabel = (v: string) => GATEWAYS.find((g) => g.v === v)?.l || v;
+const gwLabel = (v: string) => gatewayLabel(v);
 
 function Field({ label, value, onChange, type = 'text', placeholder }: { label: string; value: string; onChange: (v: string) => void; type?: string; placeholder?: string }) {
   return (
@@ -54,6 +56,10 @@ export default function GatewayPagamento() {
   const [rows, setRows] = useState<Row[]>([]);
   const [provider, setProvider] = useState('ASAAS');
   const [ambiente, setAmbiente] = useState('sandbox');
+  const [apelido, setApelido] = useState('');
+  // Renomear direto no título da conta (só o nome; o prefixo do gateway é fixo).
+  const [renomeando, setRenomeando] = useState<string | null>(null);
+  const [nomeEdit, setNomeEdit] = useState('');
   const [apiKey, setApiKey] = useState('');
   const [webhookToken, setWebhookToken] = useState('');
   const [banco, setBanco] = useState({ clientId: '', clientSecret: '', pixKey: '', certPassword: '', appKey: '' });
@@ -96,7 +102,7 @@ export default function GatewayPagamento() {
   useEffect(load, [load]);
 
   function limparCampos() {
-    setApiKey(''); setWebhookToken('');
+    setApiKey(''); setWebhookToken(''); setApelido('');
     setBanco({ clientId: '', clientSecret: '', pixKey: '', certPassword: '', appKey: '' });
     setCertBase64(''); setCertName('');
   }
@@ -105,6 +111,7 @@ export default function GatewayPagamento() {
     setProvider(String(r.provider));
     setAmbiente(String(r.ambiente));
     limparCampos();
+    setApelido(normalizarApelido(String(r.provider), r.apelido));
     setMsg('Editando — preencha as credenciais só se quiser substituí-las.');
     if (typeof window !== 'undefined') window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
   }
@@ -161,6 +168,20 @@ export default function GatewayPagamento() {
     reader.readAsDataURL(file);
   }
 
+  function iniciarRenomear(r: Row) {
+    setRenomeando(r.id);
+    setNomeEdit(normalizarApelido(String(r.provider), r.apelido));
+  }
+  async function salvarNome(r: Row) {
+    const nome = normalizarApelido(String(r.provider), nomeEdit);
+    try {
+      await api(`/config/gateways/${r.id}`, { method: 'PATCH', body: { apelido: nome } });
+      setRows((rs) => rs.map((x) => (x.id === r.id ? { ...x, apelido: nome || null } : x)));
+      setMsg(`✓ Renomeado para ${nomeGateway({ provider: r.provider, apelido: nome })}`);
+      setRenomeando(null);
+    } catch (e) { setMsg(e instanceof Error ? e.message : 'Erro ao renomear'); }
+  }
+
   async function salvar() {
     setMsg('Salvando...');
     const credentials = isBanco
@@ -172,13 +193,13 @@ export default function GatewayPagamento() {
       : !!(apiKey || webhookToken);
     try {
       if (editandoId) {
-        const body: Record<string, unknown> = { ambiente };
+        const body: Record<string, unknown> = { ambiente, apelido: normalizarApelido(provider, apelido) };
         if (temCreds) body.credentials = credentials;
         await api(`/config/gateways/${editandoId}`, { method: 'PATCH', body });
         setMsg('✓ Gateway atualizado');
         setEditandoId(null);
       } else {
-        await api('/config/gateways', { method: 'POST', body: { provider, ambiente, credentials } });
+        await api('/config/gateways', { method: 'POST', body: { provider, ambiente, apelido: normalizarApelido(provider, apelido) || undefined, credentials } });
         setMsg('✓ Gateway salvo');
       }
       limparCampos();
@@ -203,7 +224,22 @@ export default function GatewayPagamento() {
             <div key={r.id} className="rounded-lg border border-line bg-surface px-4 py-3">
               <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm">
-                <span className="font-medium text-ink">{gwLabel(String(r.provider))}</span>
+                {renomeando === r.id ? (
+                  <form onSubmit={(e) => { e.preventDefault(); salvarNome(r); }} className="flex items-center gap-1">
+                    <span className="font-medium text-ink">{gwLabel(String(r.provider))} -</span>
+                    <input autoFocus value={nomeEdit} maxLength={APELIDO_MAX} onChange={(e) => setNomeEdit(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === 'Escape') setRenomeando(null); }}
+                      placeholder="nome da conta" aria-label="Nome da conta"
+                      className="w-44 rounded border border-line px-2 py-0.5 text-sm outline-none focus:border-primary" />
+                    <button type="submit" title="Salvar nome" className="rounded p-1 text-success hover:bg-canvas"><Check size={14} /></button>
+                    <button type="button" title="Cancelar" onClick={() => setRenomeando(null)} className="rounded p-1 text-muted hover:bg-canvas"><X size={14} /></button>
+                  </form>
+                ) : (
+                  <button type="button" onClick={() => iniciarRenomear(r)} title="Renomear esta conta" className="group flex items-center gap-1 font-medium text-ink hover:text-primary">
+                    {nomeGateway(r)}
+                    <Pencil size={12} className="text-muted opacity-60 group-hover:opacity-100" />
+                  </button>
+                )}
                 <span className="rounded-full bg-primary-tint px-2 py-0.5 text-xs font-medium text-primary">{String(r.ambiente)}</span>
               </div>
               <div className="flex items-center gap-1">
@@ -256,7 +292,7 @@ export default function GatewayPagamento() {
       )}
 
       <div className="rounded-lg border border-line bg-surface p-5">
-        <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">{edicao ? `Editar gateway — ${gwLabel(provider)}` : 'Adicionar gateway'}</p>
+        <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">{edicao ? `Editar gateway — ${nomeGateway({ provider, apelido })}` : 'Adicionar gateway'}</p>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
           <label className="block">
             <span className="mb-1 block text-xs text-muted">Gateway</span>
@@ -270,6 +306,13 @@ export default function GatewayPagamento() {
               <option value="sandbox">Sandbox / Homologação</option>
               <option value="production">Produção</option>
             </select>
+          </label>
+          <label className="block md:col-span-2">
+            <span className="mb-1 block text-xs text-muted">Nome da conta (opcional)</span>
+            <div className="flex items-center rounded border border-line focus-within:border-primary">
+              <span className="whitespace-nowrap border-r border-line bg-canvas px-3 py-2 text-sm text-muted">{gwLabel(provider)} -</span>
+              <input value={apelido} maxLength={APELIDO_MAX} onChange={(e) => setApelido(e.target.value)} placeholder="Ex.: Matriz, Filial Centro" className="w-full rounded-r px-3 py-2 text-sm outline-none" />
+            </div>
           </label>
 
           {!isBanco ? (
@@ -305,7 +348,7 @@ export default function GatewayPagamento() {
       {confirmar && (
         <ConfirmDialog
           titulo="Remover gateway"
-          mensagem={<>Remover o gateway <b className="text-ink">{gwLabel(String(confirmar.provider))} · {String(confirmar.ambiente)}</b>? As cobranças já geradas não são afetadas.</>}
+          mensagem={<>Remover o gateway <b className="text-ink">{nomeGateway(confirmar)} · {String(confirmar.ambiente)}</b>? As cobranças já geradas não são afetadas.</>}
           confirmLabel="Remover"
           danger
           onConfirm={() => { const r = confirmar; setConfirmar(null); excluir(r.id); }}

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { UserPlus, Download, RefreshCw, Eye, Pencil, Trash2, X, Tag, Plus, Check, Search, FileDown, Filter, ChevronDown, HelpCircle } from 'lucide-react';
 import { toCsv, baixarArquivo } from '@/lib/csv';
 import { api } from '@/lib/api';
+import { nomeGateway } from '@/lib/gateway-nome';
 import { sincronizarFontesAteTerminar } from '@/lib/sincronizar-fontes';
 import { PageTitle, RiskBadge } from '@/components/ui';
 import { ImportWizard } from '@/components/ImportWizard';
@@ -479,7 +480,7 @@ function ImportGatewayModal({ gateways, onClose, onDone }: { gateways: Gateway[]
         <p className="mb-3 text-sm text-muted">Puxa clientes e cobranças existentes do gateway escolhido para o NX Cobranças (deduplica por CPF/CNPJ).</p>
         <label className="block text-sm"><span className="mb-1 block text-xs text-muted">Gateway de origem</span>
           <select value={accountId} onChange={(e) => setAccountId(e.target.value)} className="w-full rounded border border-line px-3 py-2 outline-none focus:border-primary">
-            {gateways.map((g) => <option key={g.id} value={g.id}>{g.apelido || g.provider}{g.ambiente ? ` · ${g.ambiente}` : ''}</option>)}
+            {gateways.map((g) => <option key={g.id} value={g.id}>{nomeGateway(g)}{g.ambiente ? ` · ${g.ambiente}` : ''}</option>)}
           </select>
         </label>
         {msg && <p className="mt-3 text-sm text-primary">{msg}</p>}

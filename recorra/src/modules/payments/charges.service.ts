@@ -18,6 +18,7 @@ import * as XLSX from 'xlsx';
 import { resolverVencimento } from './vencimento';
 import { SyncJobStore } from './sync-job.store';
 import { mensagemFalhaImportacao } from './falha-importacao';
+import { nomeGateway, normalizarApelido } from './nome-gateway';
 
 export interface InvoiceFiltros {
   status?: string;
@@ -368,10 +369,11 @@ export class ChargesService {
     const total = { clientes: 0, clientesAtualizados: 0, faturas: 0, faturasAtualizadas: 0, falhas: 0 };
     const erros: string[] = [];
     let contasOk = 0;
-    // Com duas contas do mesmo gateway sem apelido, "ASAAS" sozinho não diz qual falhou.
-    const mesmoProvider = (p: string) => contas.filter((c) => c.provider === p).length;
+    // "Asaas - Matriz". Com duas contas do mesmo gateway sem nome, o final do id diz qual.
+    const semNome = (acc: (typeof contas)[number]) => !normalizarApelido(acc.provider, acc.apelido);
+    const repetido = (acc: (typeof contas)[number]) => contas.filter((c) => c.provider === acc.provider && semNome(c)).length > 1;
     const rotulo = (acc: (typeof contas)[number]) =>
-      acc.apelido || (mesmoProvider(acc.provider) > 1 ? `${acc.provider} (conta …${acc.id.slice(-6)})` : acc.provider);
+      repetido(acc) && semNome(acc) ? `${nomeGateway(acc)} (conta …${acc.id.slice(-6)})` : nomeGateway(acc);
     for (const acc of contas) {
       try {
         const r = await this.importarDoGateway(tenantId, acc.id, { lookbackDays: acc.importLookbackDays });

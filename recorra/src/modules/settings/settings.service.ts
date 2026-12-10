@@ -9,6 +9,7 @@ import { ConnectorFactory } from '@/modules/connectors/connector.factory';
 import { PaymentProviderFactory } from '@/modules/payments/payment-provider.factory';
 import { DIAS_HISTORICO_PADRAO } from '@/modules/connectors/sync-janela';
 import { CreateIntegrationDto, UpdateIntegrationDto, CreatePaymentAccountDto, UpdatePaymentAccountDto, CreateChannelAccountDto, PagamentoRecebidoDto, AlertasEsteiraDto } from './dto/settings.dto';
+import { normalizarApelido } from '@/modules/payments/nome-gateway';
 
 /**
  * Configuração do tenant: integrações de origem (ERP), contas de gateway e
@@ -134,7 +135,7 @@ export class SettingsService {
       data: {
         tenantId,
         provider: dto.provider,
-        apelido: dto.apelido,
+        apelido: normalizarApelido(dto.provider, dto.apelido),
         ambiente: dto.ambiente,
         credentials: this.crypto.encryptJson(dto.credentials),
       },
@@ -150,9 +151,9 @@ export class SettingsService {
    * são retornadas, editar sem enviá-las preserva as atuais.
    */
   async updatePaymentAccount(tenantId: string, id: string, dto: UpdatePaymentAccountDto) {
-    await this.prisma.paymentProviderAccount.findFirstOrThrow({ where: { id, tenantId } });
-    const data: { apelido?: string; ambiente?: string; credentials?: string } = {};
-    if (dto.apelido !== undefined) data.apelido = dto.apelido;
+    const atual = await this.prisma.paymentProviderAccount.findFirstOrThrow({ where: { id, tenantId } });
+    const data: { apelido?: string | null; ambiente?: string; credentials?: string } = {};
+    if (dto.apelido !== undefined) data.apelido = normalizarApelido(atual.provider, dto.apelido);
     if (dto.ambiente !== undefined) data.ambiente = dto.ambiente;
     if (dto.credentials && Object.keys(dto.credentials).length > 0) {
       data.credentials = this.crypto.encryptJson(dto.credentials);
