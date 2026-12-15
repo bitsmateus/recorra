@@ -8,7 +8,7 @@ import { Logo } from '@/components/Logo';
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState('admin@demo.com');
+  const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [erro, setErro] = useState('');
   const [loading, setLoading] = useState(false);
