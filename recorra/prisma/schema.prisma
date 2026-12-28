@@ -912,12 +912,16 @@ model WhatsAppTemplate {
   botoes     Json?
   status     TemplateStatus   @default(RASCUNHO)
   externalId String?
+  // Conta da Meta (WABA) dona do template. Templates são da WABA, não do número:
+  // números da mesma WABA compartilham os templates. Nulo = espelho antigo, até sincronizar.
+  wabaId     String?
   createdAt  DateTime         @default(now())
   updatedAt  DateTime         @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@index([tenantId])
+  @@index([tenantId, wabaId])
   @@map("whatsapp_templates")
 }
 

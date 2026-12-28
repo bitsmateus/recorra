@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { sugerirNome, nomeValidoMeta, variaveisDoCorpo, erroMeta } from '../src/modules/channels/meta-graph';
+import { describe, it, expect, vi } from 'vitest';
+import { sugerirNome, nomeValidoMeta, variaveisDoCorpo, erroMeta, numerosDaWaba } from '../src/modules/channels/meta-graph';
 
 describe('nome do template (regras da Meta)', () => {
   it('tira acentos e pontuação, junta com underscore', () => {
@@ -52,5 +52,25 @@ describe('erroMeta', () => {
   it('prefere a mensagem para o usuário quando a Meta manda', () => {
     const e = { isAxiosError: true, response: { data: { error: { code: 100, message: 'tecnico', error_user_msg: 'Nome já existe' } } } };
     expect(erroMeta(e)).toBe('Nome já existe');
+  });
+});
+
+describe('números da WABA', () => {
+  it('lê os números da conta e ignora os incompletos', async () => {
+    const axios = (await import('axios')).default;
+    const spy = vi.spyOn(axios, 'get').mockResolvedValueOnce({
+      data: { data: [
+        { id: '111', display_phone_number: '+55 11 91111-1111', verified_name: 'Loja A' },
+        { id: '222', display_phone_number: '+55 11 92222-2222' },
+        { id: '333' },
+      ] },
+    });
+    const r = await numerosDaWaba({ wabaId: 'W1', token: 't', versao: '21.0', origem: 'x' });
+    expect(spy.mock.calls[0][0]).toBe('https://graph.facebook.com/v21.0/W1/phone_numbers');
+    expect(r).toEqual([
+      { id: '111', numero: '+55 11 91111-1111', nome: 'Loja A' },
+      { id: '222', numero: '+55 11 92222-2222' },
+    ]);
+    spy.mockRestore();
   });
 });

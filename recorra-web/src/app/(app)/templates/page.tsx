@@ -16,6 +16,7 @@ interface Template {
   status: 'APROVADO' | 'PENDENTE' | 'REJEITADO' | 'RASCUNHO';
   botoes?: BotaoTemplate[] | null;
   externalId?: string | null;
+  wabaId?: string | null; // conta da Meta dona do template (nulo = ainda não sincronizado)
 }
 
 /** Ícone + rótulo por tipo de botão, para o chip da lista. */
@@ -33,7 +34,19 @@ function ChipsBotoes({ botoes }: { botoes?: BotaoTemplate[] | null }) {
     </div>
   );
 }
-interface Conta { wabaId: string; origem: string }
+interface Conta { wabaId: string; origem: string; canais?: string[]; numeros?: { id: string; numero: string; nome?: string }[] }
+
+/**
+ * Uma opção do seletor de número. Templates são da conta da Meta (WABA), não do
+ * número: escolher um número mostra os templates da conta dele.
+ */
+interface OpcaoNumero { chave: string; wabaId: string; rotulo: string; grupo: string }
+function opcoesDeContas(contas: Conta[]): OpcaoNumero[] {
+  return contas.flatMap((c) => c.numeros?.length
+    ? c.numeros.map((n) => ({ chave: `${c.wabaId}|${n.id}`, wabaId: c.wabaId, rotulo: n.nome ? `${n.numero} · ${n.nome}` : n.numero, grupo: c.origem }))
+    : [{ chave: c.wabaId, wabaId: c.wabaId, rotulo: (c.canais?.length ? c.canais : [c.origem]).join(' / '), grupo: c.origem }]);
+}
+const CHAVE_NUMERO = 'templates.numero';
 
 const statusInfo: Record<string, { label: string; cls: string; dica: string }> = {
   APROVADO: { label: 'Aprovado', cls: 'bg-success-tint text-success', dica: 'Pronto para enviar.' },
@@ -93,6 +106,11 @@ export default function TemplatesPage() {
   const [sync, setSync] = useState(false);
   const [msg, setMsg] = useState('');
   const [motivos, setMotivos] = useState<string[]>([]);
+  const [numero, setNumeroState] = useState('');
+  const setNumero = (chave: string) => {
+    setNumeroState(chave);
+    try { localStorage.setItem(CHAVE_NUMERO, chave); } catch { /* sem storage: só não lembra */ }
+  };
 
   const carregar = useCallback(async () => {
     setLoading(true);
@@ -101,6 +119,13 @@ export default function TemplatesPage() {
       api<Conta[]>('/config/templates/contas').catch(() => []),
     ]);
     setLista(t); setContas(c);
+    // Mantém o número escolhido (lembrado entre visitas) se ele ainda existir.
+    const ops = opcoesDeContas(c);
+    setNumeroState((atual) => {
+      let salvo = atual;
+      if (!salvo) { try { salvo = localStorage.getItem(CHAVE_NUMERO) || ''; } catch { /* ignore */ } }
+      return ops.some((o) => o.chave === salvo) ? salvo : ops[0]?.chave ?? '';
+    });
     setMotivos(c.length ? [] : (await api<{ motivos: string[] }>('/config/templates/contas/diagnostico').catch(() => ({ motivos: [] as string[] }))).motivos);
     setLoading(false);
   }, []);
@@ -129,7 +154,17 @@ export default function TemplatesPage() {
     setExcluir(null); carregar();
   }
 
+  const opcoes = opcoesDeContas(contas);
+  const opcao = opcoes.find((o) => o.chave === numero) ?? opcoes[0];
+  const contaSel = contas.find((c) => c.wabaId === opcao?.wabaId);
+  // Com uma conta só, tudo é dela. Com várias, cada template fica no número da sua conta.
+  const variasContas = contas.length > 1;
+  const daConta = (t: Template, wabaId?: string) => !variasContas || t.wabaId === wabaId;
+  const semNumero = variasContas ? lista.filter((t) => !t.wabaId).length : 0;
+  const porConta = (wabaId: string) => lista.filter((t) => daConta(t, wabaId)).length;
+
   const filtrados = lista.filter((t) =>
+    daConta(t, opcao?.wabaId) &&
     (!q || t.nome.toLowerCase().includes(q.toLowerCase()) || t.corpo.toLowerCase().includes(q.toLowerCase())) &&
     (!filtro || t.status === filtro));
 
@@ -163,7 +198,32 @@ export default function TemplatesPage() {
       )}
       {msg && <p className="mb-3 text-sm text-primary">{msg}</p>}
 
+      {semNumero > 0 && (
+        <div className="mb-4 flex items-start gap-2 rounded-lg border border-warning/40 bg-warning-tint px-4 py-3 text-sm text-warn">
+          <Info size={16} className="mt-0.5 shrink-0" />
+          <div>
+            {semNumero} template(s) ainda não estão ligados a um número. Clique em <b>Sincronizar</b> para
+            separar cada um no número da sua conta da Meta.
+          </div>
+        </div>
+      )}
+
       <div className="mb-4 flex flex-wrap gap-2">
+        {opcoes.length > 1 && (
+          <select
+            value={opcao?.chave ?? ''}
+            onChange={(e) => setNumero(e.target.value)}
+            aria-label="Número do WhatsApp"
+            title="Os templates mostrados e criados são os da conta da Meta deste número"
+            className="min-w-[220px] rounded border border-line px-3 py-2 text-sm outline-none focus:border-primary"
+          >
+            {contas.map((c) => (
+              <optgroup key={c.wabaId} label={`${c.origem} (${porConta(c.wabaId)} template${porConta(c.wabaId) === 1 ? '' : 's'})`}>
+                {opcoes.filter((o) => o.wabaId === c.wabaId).map((o) => <option key={o.chave} value={o.chave}>{o.rotulo}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        )}
         <div className="relative min-w-[220px] flex-1">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nome ou texto" className={`${inputCls} pl-9`} />
@@ -175,6 +235,11 @@ export default function TemplatesPage() {
           <option value="REJEITADO">Rejeitado</option>
         </select>
       </div>
+      {(contaSel?.numeros?.length ?? 0) > 1 && (
+        <p className="-mt-2 mb-4 text-xs text-muted">
+          Os números {contaSel!.numeros!.map((n) => n.numero).join(', ')} estão na mesma conta da Meta e compartilham os mesmos templates.
+        </p>
+      )}
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
         {filtrados.map((t) => (
@@ -214,7 +279,15 @@ export default function TemplatesPage() {
       </div>
       {loading && <div className="mt-3 space-y-2" role="status" aria-label="Carregando">{Array.from({ length: 4 }).map((_, i) => <Esqueleto key={i} className="h-16" />)}</div>}
 
-      {edit && <TemplateModal template={edit === 'novo' ? null : edit} contas={contas} onClose={() => setEdit(null)} onSaved={(m) => { setEdit(null); setMsg(m); carregar(); }} />}
+      {edit && (
+        <TemplateModal
+          template={edit === 'novo' ? null : edit}
+          opcoes={opcoes}
+          numeroInicial={opcao?.chave ?? ''}
+          onClose={() => setEdit(null)}
+          onSaved={(m, chave) => { setEdit(null); setMsg(m); if (chave) setNumero(chave); carregar(); }}
+        />
+      )}
       {previa && <MessagePreview canal="WHATSAPP_CLOUD" texto={previa.corpo} botoes={previa.botoes} onClose={() => setPrevia(null)} />}
       {excluir && (
         <ConfirmDialog
@@ -229,15 +302,19 @@ export default function TemplatesPage() {
   );
 }
 
-function TemplateModal({ template, contas, onClose, onSaved }: {
-  template: Template | null; contas: Conta[]; onClose: () => void; onSaved: (msg: string) => void;
+function TemplateModal({ template, opcoes, numeroInicial, onClose, onSaved }: {
+  template: Template | null; opcoes: OpcaoNumero[]; numeroInicial: string;
+  onClose: () => void; onSaved: (msg: string, numero?: string) => void;
 }) {
   const editando = !!template;
   const [nome, setNome] = useState(template?.nome || '');
   const [corpo, setCorpo] = useState(template?.corpo || '');
   const [idioma, setIdioma] = useState(template?.idioma || 'pt_BR');
   const [categoria, setCategoria] = useState(template?.categoria || 'UTILITY');
-  const [wabaId, setWabaId] = useState(contas[0]?.wabaId || '');
+  // Cria no número escolhido na tela; dá para trocar aqui antes de criar.
+  const [numero, setNumero] = useState(numeroInicial || opcoes[0]?.chave || '');
+  const wabaId = opcoes.find((o) => o.chave === numero)?.wabaId ?? '';
+  const opcaoDoTemplate = template?.wabaId ? opcoes.find((o) => o.wabaId === template.wabaId) : undefined;
   const [exemplos, setExemplos] = useState<string[]>([]);
   // Botões só na criação (na Meta os botões são fixos depois de aprovado).
   const [botoes, setBotoes] = useState<BotaoNovo[]>([]);
@@ -287,7 +364,7 @@ function TemplateModal({ template, contas, onClose, onSaved }: {
         onSaved('✓ Enviado para revisão da Meta — o template volta a ficar disponível quando aprovarem.');
       } else {
         await api('/config/templates', { method: 'POST', body });
-        onSaved('✓ Criado na Meta e enviado para revisão. Costuma aprovar em minutos, mas pode levar até 24h.');
+        onSaved('✓ Criado na Meta e enviado para revisão. Costuma aprovar em minutos, mas pode levar até 24h.', numero);
       }
     } catch (e) { setMsg(e instanceof Error ? e.message : 'Erro'); setBusy(false); }
   }
@@ -309,12 +386,20 @@ function TemplateModal({ template, contas, onClose, onSaved }: {
           <p className="mb-3 rounded bg-danger-tint px-3 py-2 text-xs text-danger">A Meta rejeitou este template. Ajuste o texto e salve para reenviar.</p>
         )}
 
-        {!editando && contas.length > 1 && (
-          <label className="mb-3 block text-sm"><span className="mb-1 block text-xs text-muted">Criar em qual conta</span>
-            <select value={wabaId} onChange={(e) => setWabaId(e.target.value)} className={inputCls}>
-              {contas.map((c) => <option key={c.wabaId} value={c.wabaId}>{c.origem} · {c.wabaId}</option>)}
+        {!editando && opcoes.length > 1 && (
+          <label className="mb-3 block text-sm"><span className="mb-1 block text-xs text-muted">Criar no número</span>
+            <select value={numero} onChange={(e) => setNumero(e.target.value)} className={inputCls}>
+              {[...new Set(opcoes.map((o) => o.wabaId))].map((w) => (
+                <optgroup key={w} label={opcoes.find((o) => o.wabaId === w)!.grupo}>
+                  {opcoes.filter((o) => o.wabaId === w).map((o) => <option key={o.chave} value={o.chave}>{o.rotulo}</option>)}
+                </optgroup>
+              ))}
             </select>
+            <span className="mt-1 block text-xs text-muted">O template fica na conta da Meta deste número e vale para todos os números dessa conta.</span>
           </label>
+        )}
+        {editando && opcaoDoTemplate && opcoes.length > 1 && (
+          <p className="mb-3 text-xs text-muted">Número: <b className="text-ink">{opcaoDoTemplate.rotulo}</b> ({opcaoDoTemplate.grupo})</p>
         )}
 
         <div className="mb-3 grid grid-cols-1 gap-3 md:grid-cols-2">

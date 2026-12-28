@@ -15,6 +15,7 @@ export interface AcessoGraph {
   token: string;
   versao: string; // ex.: "21.0"
   origem: string; // apelido do canal, para o usuário saber de onde veio
+  canais?: string[]; // todos os canais (números) do tenant que caem nesta WABA
 }
 
 export interface ComponenteMeta {
@@ -253,6 +254,28 @@ export function variaveisDoCorpo(corpo: string): number[] {
   let m: RegExpExecArray | null;
   while ((m = re.exec(corpo || ''))) out.add(Number(m[1]));
   return [...out].sort((a, b) => a - b);
+}
+
+/** Número de telefone de uma WABA, como a Meta devolve em /{waba}/phone_numbers. */
+export interface NumeroWaba {
+  id: string; // Phone Number ID
+  numero: string; // display_phone_number, ex.: "+55 11 91234-5678"
+  nome?: string; // verified_name (nome exibido no WhatsApp)
+}
+
+/**
+ * Números de telefone da WABA. Os templates pertencem à WABA, não ao número:
+ * números da mesma conta enxergam os mesmos templates.
+ */
+export async function numerosDaWaba(a: AcessoGraph): Promise<NumeroWaba[]> {
+  const { data } = await axios.get(url(a, `${a.wabaId}/phone_numbers`), {
+    params: { fields: 'id,display_phone_number,verified_name', limit: 100, access_token: a.token },
+    timeout: TIMEOUT,
+  });
+  const lista = ((data as { data?: { id?: string; display_phone_number?: string; verified_name?: string }[] })?.data ?? []);
+  return lista
+    .filter((n) => n.id && n.display_phone_number)
+    .map((n) => ({ id: String(n.id), numero: String(n.display_phone_number), ...(n.verified_name ? { nome: n.verified_name } : {}) }));
 }
 
 /** Lista os templates da WABA, seguindo a paginação. */

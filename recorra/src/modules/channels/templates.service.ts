@@ -17,6 +17,7 @@ import {
   excluirTemplate,
   listarTemplates,
   nomeValidoMeta,
+  numerosDaWaba,
   variaveisDoCorpo,
 } from './meta-graph';
 
@@ -87,6 +88,11 @@ export class TemplatesService {
     });
     const out: AcessoGraph[] = [];
     const vistos = new Set<string>();
+    // Outro canal na mesma WABA: só anota o nome (os templates são os mesmos).
+    const anotarCanal = (wabaId: string, nome: string) => {
+      const a = out.find((x) => x.wabaId === wabaId);
+      if (a && !(a.canais ??= [a.origem]).includes(nome)) a.canais.push(nome);
+    };
     type CredsConta = { nxBaseUrl?: string; nxToken?: string; nxChannelId?: string; token?: string; wabaId?: string; bmToken?: string };
     const lidas: { conta: (typeof contas)[number]; creds: CredsConta }[] = [];
 
@@ -100,7 +106,8 @@ export class TemplatesService {
 
     // Token da WABA informado à mão em um canal NX tem prioridade: o NX nem sempre o devolve.
     for (const { conta, creds } of lidas) {
-      if (conta.canal === 'NX_SYSTEMS' && creds.nxChannelId && creds.bmToken && creds.wabaId && !vistos.has(creds.wabaId)) {
+      if (conta.canal === 'NX_SYSTEMS' && creds.nxChannelId && creds.bmToken && creds.wabaId) {
+        if (vistos.has(creds.wabaId)) { anotarCanal(creds.wabaId, conta.apelido ?? 'NX'); continue; }
         vistos.add(creds.wabaId);
         out.push({ wabaId: creds.wabaId, token: creds.bmToken, versao: '21.0', origem: conta.apelido ?? 'NX' });
       }
@@ -109,7 +116,8 @@ export class TemplatesService {
     for (const { conta, creds } of lidas) {
       if (conta.canal === 'WHATSAPP_CLOUD') {
         // Sem wabaId não dá para gerenciar templates — o canal segue enviando normalmente.
-        if (creds.token && creds.wabaId && !vistos.has(creds.wabaId)) {
+        if (creds.token && creds.wabaId && vistos.has(creds.wabaId)) anotarCanal(creds.wabaId, conta.apelido ?? 'WhatsApp Cloud');
+        else if (creds.token && creds.wabaId) {
           vistos.add(creds.wabaId);
           out.push({ wabaId: creds.wabaId, token: creds.token, versao: '21.0', origem: conta.apelido ?? 'WhatsApp Cloud' });
         }
@@ -119,7 +127,7 @@ export class TemplatesService {
       // NX: só a conexão-base (sem nxChannelId) tem URL+token para consultar os canais.
       if (creds.nxChannelId || !creds.nxBaseUrl || !creds.nxToken) continue;
       for (const a of await this.acessosDoNx(creds.nxBaseUrl, creds.nxToken, conta.apelido ?? 'NX', motivos, vistos)) {
-        if (vistos.has(a.wabaId)) continue;
+        if (vistos.has(a.wabaId)) { anotarCanal(a.wabaId, a.origem); continue; }
         vistos.add(a.wabaId);
         out.push(a);
       }
@@ -149,7 +157,11 @@ export class TemplatesService {
 
     const out: AcessoGraph[] = [];
     for (const canal of wabas) {
-      if (canal.wabaId && jaCobertos.has(canal.wabaId)) continue; // token informado à mão
+      if (canal.wabaId && jaCobertos.has(canal.wabaId)) {
+        // Token informado à mão: não precisa ler o detalhe, mas o número aparece na lista.
+        out.push({ wabaId: canal.wabaId, token: '', versao: '21.0', origem: canal.name || apelido });
+        continue;
+      }
       let detalhe: NxChannelDetail | null = null;
       try {
         const { data } = await nx.post('/showChannelById', { id: canal.id });
@@ -185,10 +197,21 @@ export class TemplatesService {
     return { contas: acessos.length, motivos };
   }
 
-  /** Contas disponíveis para o painel escolher onde criar. */
+  /**
+   * Contas disponíveis para o painel escolher o número: cada WABA com os números
+   * de telefone que a Meta tem nela. Sem permissão para ler os números, a conta
+   * aparece só pelo nome do canal.
+   */
   async contas(tenantId: string) {
     const acessos = await this.acessos(tenantId);
-    return acessos.map((a) => ({ wabaId: a.wabaId, origem: a.origem }));
+    return Promise.all(
+      acessos.map(async (a) => ({
+        wabaId: a.wabaId,
+        origem: a.origem,
+        canais: a.canais ?? [a.origem],
+        numeros: await numerosDaWaba(a).catch(() => []),
+      })),
+    );
   }
 
   private async acessoPara(tenantId: string, wabaId?: string): Promise<AcessoGraph> {
@@ -252,6 +275,7 @@ export class TemplatesService {
         categoria: this.mapCategoria(criado.category) ?? categoria,
         status: this.mapStatus(criado.status ?? 'PENDING'),
         externalId: String(criado.id),
+        wabaId: acesso.wabaId,
         botoes: botoes.length ? (botoes as unknown as Prisma.InputJsonValue) : undefined,
       },
     });
@@ -270,7 +294,7 @@ export class TemplatesService {
     if (atual.status === TemplateStatus.PENDENTE) {
       throw new BadRequestException('Template em revisão na Meta — só dá para editar depois de aprovado ou rejeitado.');
     }
-    const acesso = await this.acessoPara(tenantId);
+    const acesso = await this.acessoPara(tenantId, atual.wabaId ?? undefined);
     const categoria = dto.categoria ?? atual.categoria;
     try {
       await editarTemplate(acesso, atual.externalId, { categoria, corpo: dto.corpo, exemplos: dto.exemplos });
@@ -293,7 +317,7 @@ export class TemplatesService {
       // permissão, WABA não resolvida, rede, ou template em estado que a Meta recusa).
       // Antes, qualquer falha aqui deixava o usuário sem conseguir remover nada.
       try {
-        const acesso = await this.acessoPara(tenantId);
+        const acesso = await this.acessoPara(tenantId, t.wabaId ?? undefined);
         await excluirTemplate(acesso, t.nome, t.externalId);
       } catch (e) {
         avisoMeta = axios.isAxiosError(e) ? erroMeta(e) : e instanceof Error ? e.message : String(e);
@@ -338,6 +362,7 @@ export class TemplatesService {
           status: this.mapStatus(t.status),
           corpo: this.corpoDeComponents(t.components),
           botoes: botoesDeComponents(t.components) as unknown as Prisma.InputJsonValue,
+          wabaId: acesso.wabaId,
         };
         const existente = await this.prisma.whatsAppTemplate.findFirst({ where: { tenantId, externalId } });
         if (existente) {

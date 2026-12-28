@@ -322,9 +322,11 @@ export const HELP_TOPICS: HelpTopic[] = [
   {
     id: 'templates', section: 'Comunicação', title: 'Templates de WhatsApp e modelos de e-mail',
     summary: 'Conteúdo reutilizável usado nas mensagens da operação.',
-    steps: ['Abra Templates WhatsApp ou Modelos de e-mail.', 'Crie ou sincronize o modelo.', 'Defina nome, corpo e assunto quando for e-mail.', 'Em template de cobrança, adicione os botões "+ Boleto (abre direto)" e "+ Pix (página com QR)".', 'Mapeie variáveis na ordem exigida pelo provedor.', 'Selecione o modelo na régua, campanha ou confirmação de pagamento.'],
+    steps: ['Abra Templates WhatsApp ou Modelos de e-mail.', 'Com mais de um número oficial conectado, escolha o número no seletor ao lado da busca: a lista mostra só os templates da conta da Meta desse número, e "Novo template" cria nele.', 'Crie ou sincronize o modelo.', 'Defina nome, corpo e assunto quando for e-mail.', 'Em template de cobrança, adicione os botões "+ Boleto (abre direto)" e "+ Pix (página com QR)".', 'Mapeie variáveis na ordem exigida pelo provedor.', 'Selecione o modelo na régua, campanha ou confirmação de pagamento.'],
     rules: [
       'O nome do template oficial deve corresponder ao aprovado no provedor.',
+      'Templates pertencem à conta da Meta (WABA), não ao número: números da mesma conta compartilham os mesmos templates, e a tela avisa quando é o caso. Editar e excluir agem sempre na conta de onde o template veio.',
+      'Templates trazidos antes da separação por número aparecem num aviso até a próxima sincronização, que liga cada um à sua conta. O número escolhido fica lembrado no navegador.',
       'Parâmetros posicionais precisam seguir a mesma ordem aprovada.',
       'Variável sem valor pode bloquear template oficial.',
       'Botão de link (URL): o WhatsApp só deixa completar o final de um domínio fixo aprovado no template. Por isso o botão deve receber "Página de pagamento (NX Cobranças)" — a régua e a campanha já sugerem essa opção e recusam ao salvar o mapeamento para "Link de pagamento" ou "Boleto", que são URLs do ERP e fariam a Meta rejeitar o envio. Para mandar o link do ERP, use {{link}} no texto da mensagem.',
