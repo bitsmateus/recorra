@@ -114,11 +114,13 @@ export default function TemplatesPage() {
 
   const carregar = useCallback(async () => {
     setLoading(true);
-    const [t, c] = await Promise.all([
+    const [t, c, d] = await Promise.all([
       api<Template[]>('/config/templates').catch(() => []),
       api<Conta[]>('/config/templates/contas').catch(() => []),
+      // Sempre: mesmo com uma conta achada, outros números podem ter ficado de fora.
+      api<{ motivos: string[] }>('/config/templates/contas/diagnostico').catch(() => ({ motivos: [] as string[] })),
     ]);
-    setLista(t); setContas(c);
+    setLista(t); setContas(c); setMotivos(d.motivos ?? []);
     // Mantém o número escolhido (lembrado entre visitas) se ele ainda existir.
     const ops = opcoesDeContas(c);
     setNumeroState((atual) => {
@@ -126,7 +128,6 @@ export default function TemplatesPage() {
       if (!salvo) { try { salvo = localStorage.getItem(CHAVE_NUMERO) || ''; } catch { /* ignore */ } }
       return ops.some((o) => o.chave === salvo) ? salvo : ops[0]?.chave ?? '';
     });
-    setMotivos(c.length ? [] : (await api<{ motivos: string[] }>('/config/templates/contas/diagnostico').catch(() => ({ motivos: [] as string[] }))).motivos);
     setLoading(false);
   }, []);
   useEffect(() => { carregar(); }, [carregar]);
@@ -198,6 +199,16 @@ export default function TemplatesPage() {
       )}
       {msg && <p className="mb-3 text-sm text-primary">{msg}</p>}
 
+      {!semConta && motivos.length > 0 && (
+        <details className="mb-4 rounded-lg border border-warning/40 bg-warning-tint px-4 py-3 text-sm text-warn">
+          <summary className="cursor-pointer">
+            <Info size={15} className="mr-1 inline -translate-y-px" />
+            {motivos.length} canal(is) conectado(s) não aparecem no seletor de número — clique para ver o motivo.
+          </summary>
+          <ul className="mt-2 list-disc pl-5 text-xs">{motivos.map((m) => <li key={m}>{m}</li>)}</ul>
+          <p className="mt-2 text-xs">Para um número oficial sem token, informe o token da WABA no canal em <Link href="/canais" className="underline">Canais</Link>.</p>
+        </details>
+      )}
       {semNumero > 0 && (
         <div className="mb-4 flex items-start gap-2 rounded-lg border border-warning/40 bg-warning-tint px-4 py-3 text-sm text-warn">
           <Info size={16} className="mt-0.5 shrink-0" />
@@ -209,13 +220,14 @@ export default function TemplatesPage() {
       )}
 
       <div className="mb-4 flex flex-wrap gap-2">
-        {opcoes.length > 1 && (
+        {opcoes.length > 0 && (
           <select
             value={opcao?.chave ?? ''}
+            disabled={opcoes.length === 1}
             onChange={(e) => setNumero(e.target.value)}
             aria-label="Número do WhatsApp"
             title="Os templates mostrados e criados são os da conta da Meta deste número"
-            className="min-w-[220px] rounded border border-line px-3 py-2 text-sm outline-none focus:border-primary"
+            className="min-w-[220px] rounded border border-line px-3 py-2 text-sm outline-none focus:border-primary disabled:opacity-80"
           >
             {contas.map((c) => (
               <optgroup key={c.wabaId} label={`${c.origem} (${porConta(c.wabaId)} template${porConta(c.wabaId) === 1 ? '' : 's'})`}>

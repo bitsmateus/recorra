@@ -326,6 +326,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     rules: [
       'O nome do template oficial deve corresponder ao aprovado no provedor.',
       'Templates pertencem à conta da Meta (WABA), não ao número: números da mesma conta compartilham os mesmos templates, e a tela avisa quando é o caso. Editar e excluir agem sempre na conta de onde o template veio.',
+      'Canal conectado que não entra no seletor aparece num aviso com o motivo: canal não oficial (uazapi/Evolution, que não usa templates da Meta) ou número oficial sem token da WABA. Sem token próprio, o sistema tenta o token de outra conta do mesmo Business Manager antes de desistir.',
       'Templates trazidos antes da separação por número aparecem num aviso até a próxima sincronização, que liga cada um à sua conta. O número escolhido fica lembrado no navegador.',
       'Parâmetros posicionais precisam seguir a mesma ordem aprovada.',
       'Variável sem valor pode bloquear template oficial.',

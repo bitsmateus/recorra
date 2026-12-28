@@ -93,6 +93,7 @@ export class TemplatesService {
       const a = out.find((x) => x.wabaId === wabaId);
       if (a && !(a.canais ??= [a.origem]).includes(nome)) a.canais.push(nome);
     };
+    const semToken: { wabaId: string; origem: string; motivo: string }[] = [];
     type CredsConta = { nxBaseUrl?: string; nxToken?: string; nxChannelId?: string; token?: string; wabaId?: string; bmToken?: string };
     const lidas: { conta: (typeof contas)[number]; creds: CredsConta }[] = [];
 
@@ -126,17 +127,43 @@ export class TemplatesService {
 
       // NX: só a conexão-base (sem nxChannelId) tem URL+token para consultar os canais.
       if (creds.nxChannelId || !creds.nxBaseUrl || !creds.nxToken) continue;
-      for (const a of await this.acessosDoNx(creds.nxBaseUrl, creds.nxToken, conta.apelido ?? 'NX', motivos, vistos)) {
+      for (const a of await this.acessosDoNx(creds.nxBaseUrl, creds.nxToken, conta.apelido ?? 'NX', motivos, vistos, semToken)) {
         if (vistos.has(a.wabaId)) { anotarCanal(a.wabaId, a.origem); continue; }
         vistos.add(a.wabaId);
         out.push(a);
       }
     }
+
+    // Canal sem token próprio: o token do Business Manager de outra conta costuma
+    // enxergar todas as WABAs do mesmo BM. Testa nos números da WABA antes de usar.
+    for (const p of semToken) {
+      if (vistos.has(p.wabaId)) { anotarCanal(p.wabaId, p.origem); this.tirar(motivos, p.motivo); continue; }
+      for (const tok of [...new Set(out.filter((a) => a.token).map((a) => a.token))]) {
+        const tentativa: AcessoGraph = { wabaId: p.wabaId, token: tok, versao: '21.0', origem: p.origem };
+        try {
+          await numerosDaWaba(tentativa);
+        } catch {
+          continue;
+        }
+        vistos.add(p.wabaId);
+        out.push(tentativa);
+        this.tirar(motivos, p.motivo);
+        break;
+      }
+    }
     return { acessos: out, motivos };
   }
 
+  private tirar(lista: string[], item: string) {
+    const i = lista.indexOf(item);
+    if (i >= 0) lista.splice(i, 1);
+  }
+
   /** Descobre WABAs pelo NX: listChannels → showChannelById (bmToken + wabaVersion). */
-  private async acessosDoNx(base: string, nxToken: string, apelido: string, motivos: string[], jaCobertos: Set<string>): Promise<AcessoGraph[]> {
+  private async acessosDoNx(
+    base: string, nxToken: string, apelido: string, motivos: string[], jaCobertos: Set<string>,
+    semToken: { wabaId: string; origem: string; motivo: string }[],
+  ): Promise<AcessoGraph[]> {
     const nx = axios.create({
       baseURL: base.replace(/\/$/, ''),
       headers: { Authorization: `Bearer ${nxToken}`, 'Content-Type': 'application/json' },
@@ -154,6 +181,11 @@ export class TemplatesService {
 
     const wabas = lista.filter((c) => (c.type || '').toLowerCase() === 'waba');
     if (wabas.length === 0) motivos.push(`${apelido}: o NX não devolveu nenhum canal oficial (type "waba").`);
+    for (const c of lista) {
+      if ((c.type || '').toLowerCase() !== 'waba') {
+        motivos.push(`${c.name ?? c.id} (${c.type || 'sem tipo'}): não é a API oficial do WhatsApp, então não usa templates da Meta.`);
+      }
+    }
 
     const out: AcessoGraph[] = [];
     for (const canal of wabas) {
@@ -174,7 +206,9 @@ export class TemplatesService {
       const wabaId = detalhe?.wabaId || canal.wabaId || '';
       if (!wabaId) { motivos.push(`${canal.name ?? canal.id}: o NX não informou o WABA ID.`); continue; }
       if (!bmToken) {
-        motivos.push(`${canal.name ?? canal.id}: o NX não devolveu o token do Business Manager (bmToken) — informe-o à mão em Canais. Campos recebidos: ${Object.keys(detalhe ?? {}).join(', ') || 'nenhum'}.`);
+        const motivo = `${canal.name ?? canal.id}: o NX não devolveu o token do Business Manager (bmToken) — informe-o à mão em Canais. Campos recebidos: ${Object.keys(detalhe ?? {}).join(', ') || 'nenhum'}.`;
+        motivos.push(motivo);
+        semToken.push({ wabaId, origem: canal.name || apelido, motivo });
         continue;
       }
       out.push({
