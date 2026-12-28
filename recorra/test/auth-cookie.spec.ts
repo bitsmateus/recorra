@@ -103,3 +103,25 @@ describe('M11 — refresh token em cookie httpOnly (AuthController + helpers rea
     expect(res._cleared[0]).toMatchObject({ name: 'recorra_rt', opts: { path: '/api/auth' } });
   });
 });
+
+describe('cookie do refresh em produção (painel e API em domínios diferentes)', () => {
+  it('produção: SameSite=None + Secure + Partitioned, para o fetch cross-site levar o cookie', async () => {
+    const { refreshCookieOpts } = await import('@/common/auth/refresh-cookie');
+    expect(refreshCookieOpts(true)).toEqual({ httpOnly: true, secure: true, sameSite: 'none', partitioned: true, path: '/api/auth' });
+  });
+
+  it('dev: segue Lax e sem Secure (http em localhost)', async () => {
+    const { refreshCookieOpts } = await import('@/common/auth/refresh-cookie');
+    expect(refreshCookieOpts(false)).toEqual({ httpOnly: true, secure: false, sameSite: 'lax', path: '/api/auth' });
+  });
+
+  it('o cabeçalho gerado pelo Express sai com os atributos de produção', async () => {
+    const { refreshCookieOpts } = await import('@/common/auth/refresh-cookie');
+    const cookie = await import('cookie');
+    const header = cookie.serialize('recorra_rt', 'X', { ...refreshCookieOpts(true), maxAge: 60 });
+    expect(header).toContain('SameSite=None');
+    expect(header).toContain('Secure');
+    expect(header).toContain('Partitioned');
+    expect(header).toContain('HttpOnly');
+  });
+});
