@@ -36,8 +36,10 @@ export default function DisparosPorCidade() {
     api<Conta[]>('/canais').then(setContas).catch(() => setContas([]));
   }, []);
 
-  // Só números de WhatsApp que enviam (a integração-base do NX não é um número).
-  const numeros = contas.filter((c) => c.ativo && ehWhatsapp(c.canal) && !(c.canal === 'NX_SYSTEMS' && c.origem !== 'nx'));
+  // Contas de WhatsApp que enviam. A integração NX (URL + token) entra na lista: cada API do NX
+  // sai pelo canal a que pertence, então é ela que garante o número certo para a cidade.
+  const numeros = contas.filter((c) => c.ativo && ehWhatsapp(c.canal));
+  const nomeDaConta = (c: Conta) => `${c.apelido || 'WhatsApp'}${c.canal === 'NX_SYSTEMS' && c.origem !== 'nx' ? ' (integração NX)' : ''}${c.numero ? ` — ${c.numero}` : ''}`;
 
   // Linhas: cidades da base de clientes + cidades já configuradas que não têm mais cliente.
   const linhas = useMemo(() => {
@@ -109,7 +111,7 @@ export default function DisparosPorCidade() {
                             <select aria-label={`Número para ${l.cidade}`} value={r.channelAccountId ?? ''} disabled={!r.disparosAtivos}
                               onChange={(e) => mudar(l.k, l.cidade, { channelAccountId: e.target.value || null })} className={selectCls}>
                               <option value="">Número padrão (o da régua/campanha)</option>
-                              {numeros.map((n) => <option key={n.id} value={n.id}>{n.apelido || 'WhatsApp'}{n.numero ? ` — ${n.numero}` : ''}</option>)}
+                              {numeros.map((n) => <option key={n.id} value={n.id}>{nomeDaConta(n)}</option>)}
                             </select>
                           </td>
                           <td className="py-2">

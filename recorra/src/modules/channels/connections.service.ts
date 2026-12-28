@@ -32,6 +32,12 @@ type Creds = {
 // Canal retornado pelo endpoint /listChannels do NX.
 interface NxCanal { id: number; name?: string | null; type?: string | null; status?: string | null; wabaId?: string | null; tokenAPI?: string | null }
 
+/** Mesma API do NX: a URL base carrega o ApiID, que é o que define por qual canal a mensagem sai. */
+function mesmaApiNx(a: Creds, b: Creds): boolean {
+  const url = (c: Creds) => (c.nxBaseUrl ?? '').trim().replace(/\/+$/, '').toLowerCase();
+  return !!url(a) && url(a) === url(b);
+}
+
 @Injectable()
 export class ConnectionsService {
   constructor(
@@ -114,6 +120,12 @@ export class ConnectionsService {
         const oficial = (canal.type || '').toLowerCase() === 'waba';
         // Só a API oficial entra: um canal não oficial na NX continua lá, apenas não é importado.
         if (!oficial) { ignorados++; continue; }
+        // Toda API do NX lista TODOS os canais do tenant, mas envia só pelo canal dela. Com mais
+        // de uma integração, o canal fica com a API que já usa: sem isto, a última integração
+        // sobrescreveria o token das outras e as mensagens sairiam pelo número errado.
+        const jaImportado = decifradas.find((c) => c.creds.nxChannelId === nxChannelId);
+        const donaAtual = jaImportado && bases.find((b) => mesmaApiNx(b.creds, jaImportado.creds));
+        if (donaAtual && !mesmaApiNx(donaAtual.creds, base.creds)) continue;
         const creds: Creds = {
           nxBaseUrl: base.creds.nxBaseUrl,
           nxToken: base.creds.nxToken,

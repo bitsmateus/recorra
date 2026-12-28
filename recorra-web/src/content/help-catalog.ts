@@ -302,6 +302,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       'O passo Webhook da régua continua saindo mesmo com a cidade desligada, porque avisa um sistema externo e não fala com o cliente.',
       'Envio manual do operador (Disparar agora, mensagem escrita, lote com template) não é bloqueado pela cidade desligada. Quando o operador escolhe a conta, ela é respeitada; nos demais envios manuais, vale o número da cidade.',
       'O template precisa estar aprovado no WhatsApp (WABA) de cada número usado.',
+      'Com o NX, a lista de números inclui também as integrações NX (URL + token), marcadas como "(integração NX)": cada API do NX envia só pelo canal a que pertence, então escolher a integração da cidade garante o número certo. Com mais de uma integração NX, sincronizar os canais mantém cada canal na API que ele já usa, em vez de a última integração sobrescrever as outras.',
       'Mudanças valem para os próximos envios; o envio que já está saindo pode levar até 30 segundos para seguir a configuração nova.',
     ],
     keywords: ['cidade', 'número', 'filial', 'duas cidades', 'desligar cidade', 'roteamento'],
