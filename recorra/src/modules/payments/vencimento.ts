@@ -10,10 +10,14 @@
  *    para sexta) e o ERP move as parcelas futuras. Aqui vale o `dueDate` NOVO;
  *    usar a original mostra a data errada e, pior, a fatura "vence" no dia antigo.
  *
- * Regra: a original só manda quando ela já passou, o `dueDate` novo não está no
- * futuro (a rolagem empurra para o dia da atualização, nunca para frente) E a fatura
- * já estava vencida do nosso lado (ou, numa fatura que ainda não conhecemos, quando
- * o `dueDate` também já chegou). Em qualquer outro caso vale o `dueDate`.
+ * Os dois podem acontecer na MESMA fatura: remarcada de 25 para 30 e, depois de
+ * vencer no dia 30, atualizada com multa. O `originalDueDate` continua 25, mas o
+ * atraso conta do dia 30. Por isso, depois que a fatura vence aqui, vale a data que
+ * já estava gravada (a última combinada), e não a primeira de todas.
+ *
+ * Regra: data nova no futuro sempre vale. Data nova que já chegou só é rolagem se a
+ * fatura já estava vencida do nosso lado: aí a data gravada fica como está. Numa
+ * fatura que ainda não conhecemos não há data gravada, então vale a original.
  *
  * Datas comparadas em meia-noite UTC (igual ao que é gravado na fatura).
  */
@@ -38,8 +42,13 @@ export function resolverVencimento(args: {
   // frente. Isto também corrige faturas que ficaram gravadas com a data antiga.
   if (vencimento.getTime() > hoje.getTime()) return vencimento;
 
-  // Data nova é hoje ou já passou. Se já conhecíamos a fatura, só é rolagem se ela
-  // já estava vencida aqui; fatura nova nesse estado é tratada como rolagem.
-  if (vencimentoLocal) return vencimentoLocal.getTime() < hoje.getTime() ? vencimentoOriginal : vencimento;
-  return vencimentoOriginal;
+  // Data nova é hoje ou já passou. Fatura que não conhecíamos: tratada como rolagem.
+  if (!vencimentoLocal) return vencimentoOriginal;
+  // Ainda não tinha vencido aqui: é remarcação para uma data que acabou de chegar.
+  if (vencimentoLocal.getTime() >= hoje.getTime()) return vencimento;
+  // Já estava vencida aqui: mantém a data gravada, que é a última combinada. Fora do
+  // intervalo original..nova ela não veio do gateway, então corrige pelo limite mais próximo.
+  if (vencimentoLocal.getTime() < vencimentoOriginal.getTime()) return vencimentoOriginal;
+  if (vencimentoLocal.getTime() > vencimento.getTime()) return vencimento;
+  return vencimentoLocal;
 }
